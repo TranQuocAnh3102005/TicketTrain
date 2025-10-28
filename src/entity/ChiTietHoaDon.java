@@ -9,6 +9,8 @@ public class ChiTietHoaDon implements Serializable {
     private String maVe; // CHAR(14), PK, FK to Ve
     private BigDecimal giaVeSauGiam; // DECIMAL(15,2), NOT NULL
 
+    private int soluong;
+    
     public ChiTietHoaDon() {}
 
     public ChiTietHoaDon(String maHD, String maVe, BigDecimal giaVeSauGiam) {
@@ -16,7 +18,15 @@ public class ChiTietHoaDon implements Serializable {
         this.maVe = maVe;
         this.giaVeSauGiam = giaVeSauGiam;
     }
-
+    public ChiTietHoaDon(String maHD, String maVe, BigDecimal giaVeSauGiam, int soluong) {
+        this.maHD = maHD;
+        this.maVe = maVe;
+        this.giaVeSauGiam = giaVeSauGiam;
+        this.soluong = soluong;
+    }
+    public int getSoluong() { return soluong; }
+    public void setSoluong(int soluong) { this.soluong = soluong; }
+    
     public String getMaHD() { return maHD; }
     public void setMaHD(String maHD) { this.maHD = maHD; }
     public String getMaVe() { return maVe; }

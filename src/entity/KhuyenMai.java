@@ -1,7 +1,12 @@
 package entity;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+
+import connect_database.DatabaseConnection; // ✅ Dùng class của bạn
 
 public class KhuyenMai {
 
@@ -23,8 +28,8 @@ public class KhuyenMai {
     }
 
     public KhuyenMai(String maKM, String moTa, String loaiKM,
-                          LocalDate ngayApDung, LocalDate ngayKetThuc,
-                          float mucKM, boolean trangThai) {
+                     LocalDate ngayApDung, LocalDate ngayKetThuc,
+                     float mucKM, boolean trangThai) {
         setMaKM(maKM);
         setMoTa(moTa);
         setLoaiKM(loaiKM);
@@ -42,9 +47,8 @@ public class KhuyenMai {
         if (maKM == null || maKM.trim().isEmpty())
             throw new IllegalArgumentException("❌ Mã khuyến mãi không được để trống!");
 
-        // Cho phép cả định dạng ngắn (KM001) và đầy đủ (KM2025101701)
-        if (!maKM.matches("^KM(\\d{3,}|\\d{10,})$"))
-            throw new IllegalArgumentException("❌ Mã khuyến mãi không đúng định dạng (VD: KM001 hoặc KM2025101701)!");
+        if (!maKM.matches("^KM\\d{3,}$"))
+            throw new IllegalArgumentException("❌ Mã khuyến mãi không đúng định dạng (VD: KM001, KM010...)!");
 
         this.maKM = maKM.trim();
     }
@@ -60,24 +64,23 @@ public class KhuyenMai {
     public String getLoaiKM() { return loaiKM; }
 
     public void setLoaiKM(String loaiKM) {
-//        if (loaiKM == null || loaiKM.trim().isEmpty()) {
-//            this.loaiKM = "Khuyến mãi cố định"; // mặc định
-//        } else if (!loaiKM.equals("Khuyến mãi cố định") && !loaiKM.equals("Khuyến mãi theo sự kiện")) {
-//            System.err.println("⚠ Loại khuyến mãi không hợp lệ: " + loaiKM + " — gán mặc định 'Khuyến mãi cố định'");
-//            this.loaiKM = "Khuyến mãi cố định";
-//        } else {
-//            this.loaiKM = loaiKM;
-//        }
+        if (loaiKM == null || loaiKM.trim().isEmpty()) {
+            this.loaiKM = "Khuyến mãi cố định";
+        } else if (!loaiKM.equals("Khuyến mãi cố định") && !loaiKM.equals("Khuyến mãi theo sự kiện")) {
+            System.err.println("⚠ Loại khuyến mãi không hợp lệ, gán mặc định 'Khuyến mãi cố định'");
+            this.loaiKM = "Khuyến mãi cố định";
+        } else {
+            this.loaiKM = loaiKM;
+        }
     }
-
 
     public LocalDate getNgayApDung() { return ngayApDung; }
 
     public void setNgayApDung(LocalDate ngayApDung) {
         if (ngayApDung == null)
-            throw new IllegalArgumentException(" Ngày bắt đầu không được để trống!");
+            throw new IllegalArgumentException("❌ Ngày bắt đầu không được để trống!");
         if (this.ngayKetThuc != null && ngayApDung.isAfter(this.ngayKetThuc))
-            throw new IllegalArgumentException(" Ngày bắt đầu không được sau ngày kết thúc!");
+            throw new IllegalArgumentException("❌ Ngày bắt đầu không được sau ngày kết thúc!");
         this.ngayApDung = ngayApDung;
     }
 
@@ -118,7 +121,7 @@ public class KhuyenMai {
 
     @Override
     public String toString() {
-        return String.format("KM[%s] - %s | %s - %s | %.0f%% | %s | %s",
+        return String.format("KM[%s] - %s | %s - %s | %.1f%% | %s | %s",
                 maKM, moTa,
                 getNgayApDungStr(), getNgayKetThucStr(),
                 mucKM * 100,
@@ -126,10 +129,33 @@ public class KhuyenMai {
                 trangThai ? "Hoạt động" : "Ngừng");
     }
 
-    // ===================== TỰ SINH MÃ =====================
+    // ===================== PHÁT SINH MÃ TỰ ĐỘNG =====================
     public static String taoMaTuDong() {
-        String ngay = LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd"));
-        int soNgauNhien = (int) (Math.random() * 90 + 10);
-        return "KM" + ngay + soNgauNhien;
+        String maMoi = "KM001"; // Giá trị mặc định
+
+        try {
+            Connection con = DatabaseConnection.getInstance().getConnection();
+            String sql = "SELECT MAX(MaKM) AS MaMax FROM KhuyenMai";
+            PreparedStatement stmt = con.prepareStatement(sql);
+            ResultSet rs = stmt.executeQuery();
+
+            if (rs.next()) {
+                String maMax = rs.getString("MaMax");
+                if (maMax != null && maMax.startsWith("KM")) {
+                    // Tách số phía sau "KM" → +1
+                    int so = Integer.parseInt(maMax.substring(2)) + 1;
+                    maMoi = String.format("KM%03d", so);
+                }
+            }
+
+            rs.close();
+            stmt.close();
+
+        } catch (Exception e) {
+            System.err.println("⚠ Không thể sinh mã tự động, dùng KM001 mặc định");
+            e.printStackTrace();
+        }
+
+        return maMoi;
     }
 }

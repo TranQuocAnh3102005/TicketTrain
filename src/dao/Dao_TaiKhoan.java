@@ -80,8 +80,7 @@ public class Dao_TaiKhoan {
         List<TaiKhoan> danhSach = new ArrayList<>();
         String sql = "SELECT * FROM TaiKhoan WHERE createdDate = ?";
         try (PreparedStatement stmt = con.prepareStatement(sql)) {
-            stmt.setDate(1, Date.valueOf(ngay));
-            try (ResultSet rs = stmt.executeQuery()) {
+            stmt.setDate(1, Date.valueOf(ngay));try (ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
                     danhSach.add(mapResultSetToTaiKhoan(rs));
                 }
@@ -166,8 +165,7 @@ public class Dao_TaiKhoan {
         }
         return danhSach;
     }
-
-    public List<TaiKhoan> timKiem(String tuKhoa) {
+public List<TaiKhoan> timKiem(String tuKhoa) {
         List<TaiKhoan> danhSach = new ArrayList<>();
         String sql = "SELECT * FROM TaiKhoan WHERE CAST(userID AS VARCHAR) LIKE ? OR userName LIKE ? OR email LIKE ?";
         try (PreparedStatement stmt = con.prepareStatement(sql)) {

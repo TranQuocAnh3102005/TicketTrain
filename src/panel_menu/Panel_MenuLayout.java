@@ -20,7 +20,7 @@ public class Panel_MenuLayout extends javax.swing.JPanel {
         }
         initComponents(isQuanLy);
         setOpaque(false);
-        setVisible(false);
+        setVisible(true);
     }
 
     private void initComponents(boolean isQuanLy) {

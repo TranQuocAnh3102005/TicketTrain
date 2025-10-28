@@ -1,112 +1,110 @@
-/**
- * @author Nguyễn Nam Trung Nguyên
- */
-
 package dao;
 
-import entity.GaTau;
 import connect_database.DatabaseConnection;
+import entity.GaTau;
 
-import java.sql.*;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
 public class Dao_GaTau {
-    private final Connection con;
 
-    public Dao_GaTau() {
-        con = DatabaseConnection.getInstance().getConnection();
-    }
+    public String getTenGaByMa(String maGa) {
+        String ten = null;
+        String sql = "SELECT TenGa FROM Ga WHERE MaGa = ?"; // SỬA: Ga, KHÔNG PHẢI GaTau hay Ga_Tau
 
-    /**
-     * Lấy tất cả ga
-     */
-    public List<GaTau> getAll() {
-        List<GaTau> list = new ArrayList<>();
-        String sql = "SELECT MaGa, TenGa, trangThaiGa FROM Ga ORDER BY MaGa";
-        try (PreparedStatement ps = con.prepareStatement(sql);
-             ResultSet rs = ps.executeQuery()) {
+        try (Connection conn = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
 
-            while (rs.next()) {
-                GaTau ga = new GaTau(
-                        rs.getString("MaGa"),
-                        rs.getString("TenGa"),
-                        rs.getBoolean("trangThaiGa") // ✅ Đọc kiểu boolean
-                );
-                list.add(ga);
-            }
-
-        } catch (SQLException e) {
-            System.err.println("❌ Lỗi khi lấy danh sách ga: " + e.getMessage());
-        }
-        return list;
-    }
-
-    /**
-     * Lấy ga theo mã
-     */
-    public GaTau getById(String maGa) {
-        String sql = "SELECT MaGa, TenGa, TrangThai FROM Ga WHERE MaGa=?";
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
             ps.setString(1, maGa);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
-                    return new GaTau(
-                            rs.getString("MaGa"),
-                            rs.getString("TenGa"),
-                            rs.getBoolean("TrangThai")
-                    );
+                    ten = rs.getString("TenGa");
                 }
             }
-        } catch (SQLException e) {
-            System.err.println("❌ Lỗi khi tìm ga theo mã: " + e.getMessage());
+        } catch (Exception e) {
+            e.printStackTrace();
         }
-        return null;
+        return ten;
     }
 
-    /**
-     * Thêm ga mới
-     */
-    public boolean insert(GaTau ga) {
-        String sql = "INSERT INTO Ga (MaGa, TenGa, TrangThai) VALUES (?, ?, ?)";
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, ga.getMaGa());
-            ps.setString(2, ga.getTenGa());
-            ps.setBoolean(3, ga.isTrangThaiGa()); // ✅ Boolean
-            return ps.executeUpdate() > 0;
+    public String getMaGaTheoTen(String tenGa) {
+        String sql = "SELECT MaGa FROM Ga WHERE TenGa = ?";
+        try (Connection conn = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, tenGa);
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                return rs.getString("MaGa");
+            }
         } catch (SQLException e) {
-            System.err.println("❌ Lỗi khi thêm ga: " + e.getMessage());
+            e.printStackTrace();
         }
-        return false;
+        return null; // Không tìm thấy
     }
 
-    /**
-     * Cập nhật ga
-     */
-    public boolean update(GaTau ga) {
-        String sql = "UPDATE Ga SET TenGa=?, TrangThai=? WHERE MaGa=?";
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, ga.getTenGa());
-            ps.setBoolean(2, ga.isTrangThaiGa()); // ✅ Boolean
-            ps.setString(3, ga.getMaGa());
-            return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            System.err.println("❌ Lỗi khi cập nhật ga: " + e.getMessage());
+    
+    public List<GaTau> getAll() {
+        List<GaTau> list = new ArrayList<>();
+        String sql = "SELECT MaGa, TenGa, DiaChi, trangThaiGa FROM Ga ORDER BY MaGa";
+        
+        try (Connection conn = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            
+            while (rs.next()) {
+                GaTau ga = new GaTau(
+                    rs.getString("MaGa"),
+                    rs.getString("TenGa"),
+                    rs.getString("DiaChi"),
+                    rs.getBoolean("trangThaiGa")
+                );
+                list.add(ga);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
         }
-        return false;
+        return list;
+    }
+    // PHƯƠNG THỨC KHÁC: getMaGaByTenGa
+    public String getMaGaByTenGa(String tenGa) {
+        String ma = null;
+        String sql = "SELECT MaGa FROM Ga WHERE TenGa = ?";
+
+        try (Connection conn = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(1, tenGa);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    ma = rs.getString("MaGa");
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return ma;
     }
 
-    /**
-     * Xóa ga theo mã
-     */
-    public boolean delete(String maGa) {
-        String sql = "DELETE FROM Ga WHERE MaGa=?";
-        try (PreparedStatement ps = con.prepareStatement(sql)) {
-            ps.setString(1, maGa);
-            return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            System.err.println("❌ Lỗi khi xóa ga: " + e.getMessage());
+    
+    // PHƯƠNG THỨC KHÁC: getTenGaList
+    public List<String> getTenGaList() {
+        List<String> list = new ArrayList<>();
+        String sql = "SELECT TenGa FROM Ga WHERE trangThaiGa = 1 ORDER BY TenGa";
+
+        try (Connection conn = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                list.add(rs.getString("TenGa"));
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
         }
-        return false;
+        return list;
     }
 }

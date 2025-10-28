@@ -7,15 +7,18 @@ package panel_menu;
 import java.awt.Component;
 import java.awt.event.ActionListener;
 import javax.swing.JFrame;
+import javax.swing.JPanel;
 
+import panel_nhanvien.Panel_BanVe;
 import panel_nhanvien.Panel_TongQuanNhanVien;
 
 public class Panel_MainForm extends javax.swing.JPanel {
 
-    public Panel_MainForm() {
-        initComponents();
-        show(new Panel_TongQuanNhanVien());
-    }
+	public Panel_MainForm() {
+	    initComponents();
+//	    Panel_BanVe banVe = new Panel_BanVe(body); // TRUYỀN BODY VÀO
+//	    show(banVe);
+	}
 
     @SuppressWarnings("unchecked")
     // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
@@ -62,6 +65,9 @@ public class Panel_MainForm extends javax.swing.JPanel {
         body.add(com);
         body.repaint();
         body.revalidate();
+    }
+    public JPanel getBody() {
+        return body;
     }
 
     // Variables declaration - do not modify//GEN-BEGIN:variables

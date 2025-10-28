@@ -24,6 +24,71 @@ import org.jdesktop.animation.timing.TimingTargetAdapter;
 
 public class PasswordField extends JPasswordField {
 
+    private final Animator animator;
+    private boolean animateHinText = true;
+    private float location;
+    private boolean show;
+    private boolean mouseOVeTaur = false;
+    private String labelText = "Label";
+    private String helperText = "";
+    private int spaceHelperText = 15;
+    private Color lineColor = new Color(3, 155, 216);
+
+    public PasswordField() {
+        // Nền trong suốt
+        setOpaque(false);
+        setBackground(new Color(0, 0, 0, 0));
+        setForeground(Color.BLACK);
+        setCaretColor(Color.BLACK);
+
+        setBorder(new EmptyBorder(20, 3, 23, 3));
+        setSelectionColor(new Color(76, 204, 255));
+
+        addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseEntered(MouseEvent me) {
+                mouseOVeTaur = true;
+                repaint();
+            }
+
+            @Override
+            public void mouseExited(MouseEvent me) {
+                mouseOVeTaur = false;
+                repaint();
+            }
+        });
+
+        addFocusListener(new FocusAdapter() {
+            @Override
+            public void focusGained(FocusEvent fe) {
+                showing(false);
+            }
+
+            @Override
+            public void focusLost(FocusEvent fe) {
+                showing(true);
+            }
+        });
+
+        TimingTarget target = new TimingTargetAdapter() {
+            @Override
+            public void begin() {
+                animateHinText = getPassword().length == 0;
+            }
+
+            @Override
+            public void timingEvent(float fraction) {
+                location = fraction;
+                repaint();
+            }
+        };
+        animator = new Animator(300, target);
+        animator.setResolution(0);
+        animator.setAcceleration(0.5f);
+        animator.setDeceleration(0.5f);
+    }
+
+    // Getter & Setter
     public String getHelperText() {
         return helperText;
     }
@@ -49,62 +114,6 @@ public class PasswordField extends JPasswordField {
         this.lineColor = lineColor;
     }
 
-    private final Animator animator;
-    private boolean animateHinText = true;
-    private float location;
-    private boolean show;
-    private boolean mouseOVeTaur = false;
-    private String labelText = "Label";
-    private String helperText = "";
-    private int spaceHelperText = 15;
-    private Color lineColor = new Color(3, 155, 216);
-
-    public PasswordField() {
-        setBorder(new EmptyBorder(20, 3, 23, 3));
-        setSelectionColor(new Color(76, 204, 255));
-        addMouseListener(new MouseAdapter() {
-            @Override
-            public void mouseEntered(MouseEvent me) {
-                mouseOVeTaur = true;
-                repaint();
-            }
-
-            @Override
-            public void mouseExited(MouseEvent me) {
-                mouseOVeTaur = false;
-                repaint();
-            }
-        });
-        addFocusListener(new FocusAdapter() {
-            @Override
-            public void focusGained(FocusEvent fe) {
-                showing(false);
-            }
-
-            @Override
-            public void focusLost(FocusEvent fe) {
-                showing(true);
-            }
-        });
-        TimingTarget target = new TimingTargetAdapter() {
-            @Override
-            public void begin() {
-                animateHinText = getText().equals("");
-            }
-
-            @Override
-            public void timingEvent(float fraction) {
-                location = fraction;
-                repaint();
-            }
-
-        };
-        animator = new Animator(300, target);
-        animator.setResolution(0);
-        animator.setAcceleration(0.5f);
-        animator.setDeceleration(0.5f);
-    }
-
     private void showing(boolean action) {
         if (animator.isRunning()) {
             animator.stop();
@@ -125,21 +134,37 @@ public class PasswordField extends JPasswordField {
         g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_LCD_HRGB);
         int width = getWidth();
         int height = getHeight();
+
+        // Viền dưới
         if (mouseOVeTaur) {
             g2.setColor(lineColor);
         } else {
             g2.setColor(new Color(150, 150, 150));
         }
         g2.fillRect(2, height - spaceHelperText - 1, width - 4, 1);
+
+        // Label
         createHintText(g2);
+
+        // Viền khi focus
         createLineStyle(g2);
+
+        // Helper text (nếu có)
         createHelperText(g2);
+
         g2.dispose();
     }
 
     private void createHintText(Graphics2D g2) {
         Insets in = getInsets();
-        g2.setColor(new Color(150, 150, 150));
+
+        // Màu chữ label: đen bình thường, xanh khi focus
+        if (isFocusOwner()) {
+            g2.setColor(new Color(0, 0, 255)); // xanh khi focus
+        } else {
+            g2.setColor(Color.BLACK); // đen bình thường
+        }
+
         FontMetrics ft = g2.getFontMetrics();
         Rectangle2D r2 = ft.getStringBounds(labelText, g2);
         double height = getHeight() - in.top - in.bottom;
@@ -189,7 +214,7 @@ public class PasswordField extends JPasswordField {
 
     @Override
     public void setText(String string) {
-        if (!getText().equals(string)) {
+        if (!new String(getPassword()).equals(string)) {
             showing(string.equals(""));
         }
         super.setText(string);

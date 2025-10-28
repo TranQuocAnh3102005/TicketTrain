@@ -1,39 +1,31 @@
 /**
  *
- * @author Nguyễn Nam Trung Nguyên
+ * @author 
+ *  Nguyễn Nam Trung Nguyên
  */
 
 package gui;
 
-import java.awt.Color;
-import java.awt.MediaTracker;
-import java.awt.event.ActionEvent;
-import java.awt.event.KeyAdapter;
-import java.awt.event.KeyEvent;
-
-import javax.swing.ImageIcon;
-import javax.swing.SwingUtilities;
-import javax.swing.WindowConstants;
-
+import java.awt.*;
+import java.awt.event.*;
+import javax.swing.*;
 import org.jdesktop.animation.timing.Animator;
 import org.jdesktop.animation.timing.TimingTarget;
 import org.jdesktop.animation.timing.TimingTargetAdapter;
-
 import dao.Dao_DangNhap;
 import entity.DangNhap;
 import entity.TaiKhoan;
+import swing_login.Background_Login;
+import swing_login.RoundedPanel;
 
 public class Gui_DangNhap extends javax.swing.JFrame {
 
     private Animator animatorLogin;
     private boolean signIn;
 
-    private swing_login.Background background1;
+    private swing_login.Background_Login background1;
     private swing_login.Button cmdSignIn;
     private javax.swing.JLabel jLabel1;
-    private javax.swing.JPanel jPanel1;
-    private javax.swing.JScrollPane jScrollPane1;
-    private javax.swing.JTable jTable1;
     private swing_login.PasswordField txtPass;
     private swing_login.TextField txtUser;
     private javax.swing.JPanel panelLogin;
@@ -46,20 +38,17 @@ public class Gui_DangNhap extends javax.swing.JFrame {
         setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
 
-        // Tạo icon cho ứng dụng
+        // Icon
         ImageIcon icon = new ImageIcon(getClass().getResource("/icon/logo.png"));
-        if (icon.getImageLoadStatus() == MediaTracker.COMPLETE) {
-            setIconImage(icon.getImage());
-        }
+        setIconImage(icon.getImage());
 
         initComponents();
-        getContentPane().setBackground(new Color(245, 245, 245));
         initAnimation();
-        initEnterKey(); // ✅ Thêm xử lý Enter
-        dao = new Dao_DangNhap(); // ✅ Khởi tạo DAO ở đây
+        initEnterKey();
+        dao = new Dao_DangNhap();
     }
 
-    // -------------------------------
+ // -------------------------------
     // Hiệu ứng chuyển cảnh login
     // -------------------------------
     private void initAnimation() {
@@ -114,98 +103,96 @@ public class Gui_DangNhap extends javax.swing.JFrame {
 
     @SuppressWarnings("unchecked")
     private void initComponents() {
-        background1 = new swing_login.Background();
+        background1 = new swing_login.Background_Login();
         panelLogin = new javax.swing.JPanel();
-        jPanel1 = new javax.swing.JPanel();
+
+        // ✅ Dùng RoundedPanel để chứa form login
+        RoundedPanel formPanel = new RoundedPanel(40, new Color(230, 230, 230, 100));
+
         jLabel1 = new javax.swing.JLabel();
         cmdSignIn = new swing_login.Button();
         txtUser = new swing_login.TextField();
         txtPass = new swing_login.PasswordField();
-        jScrollPane1 = new javax.swing.JScrollPane();
-        jTable1 = new javax.swing.JTable();
 
         setDefaultCloseOperation(javax.swing.WindowConstants.EXIT_ON_CLOSE);
         background1.setLayout(new java.awt.CardLayout());
-
         panelLogin.setOpaque(false);
-        jPanel1.setOpaque(false);
 
-        // Icon
-        jLabel1.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
-        jLabel1.setIcon(new javax.swing.ImageIcon(getClass().getResource("/icon/logo.png")));
+        // Logo
+        jLabel1.setHorizontalAlignment(SwingConstants.CENTER);
+        jLabel1.setIcon(new ImageIcon(getClass().getResource("/icon/logo.png")));
 
         // Nút đăng nhập
-        cmdSignIn.setBackground(new java.awt.Color(0, 0, 255));
+        cmdSignIn.setBackground(new Color(0, 0, 255));
         cmdSignIn.setForeground(Color.WHITE);
-        cmdSignIn.setText("Sign In");
-        cmdSignIn.setEffectColor(new java.awt.Color(199, 196, 255));
-        cmdSignIn.addActionListener(evt -> cmdSignInActionPerformed(evt));
+        cmdSignIn.setText("Đăng nhập");
+        cmdSignIn.setEffectColor(new Color(199, 196, 255));
+        cmdSignIn.addActionListener(this::cmdSignInActionPerformed);
 
-        txtUser.setBackground(new Color(245, 245, 245));
-        txtUser.setLabelText("User Name");
+     // Làm nền trong suốt
+        txtUser.setOpaque(false);
+        txtUser.setForeground(Color.BLACK); // 👉 Màu chữ đen
+        txtUser.setLabelText("Email");
         txtUser.setLineColor(new Color(0, 0, 255));
-        txtUser.setSelectionColor(new Color(30, 144, 255));
+        txtUser.setSelectionColor(Color.black);
 
-        txtPass.setBackground(new Color(245, 245, 245));
-        txtPass.setLabelText("Password");
+        txtPass.setOpaque(false);
+        txtPass.setForeground(Color.BLACK); // 👉 Màu chữ đen
+        txtPass.setLabelText("Mật khẩu");
         txtPass.setLineColor(new Color(0, 0, 255));
-        txtPass.setSelectionColor(new Color(30, 144, 255));
+        txtPass.setSelectionColor(Color.black);
 
-        javax.swing.GroupLayout jPanel1Layout = new javax.swing.GroupLayout(jPanel1);
-        jPanel1.setLayout(jPanel1Layout);
-        jPanel1Layout.setHorizontalGroup(
-            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, jPanel1Layout.createSequentialGroup()
-                    .addGap(20, 20, 20)
-                    .addGroup(jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.TRAILING)
-                        .addComponent(txtPass, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addComponent(txtUser, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addComponent(cmdSignIn, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                        .addComponent(jLabel1, javax.swing.GroupLayout.DEFAULT_SIZE, 310, Short.MAX_VALUE))
-                    .addGap(20, 20, 20))
-        );
-        jPanel1Layout.setVerticalGroup(
-            jPanel1Layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                .addGroup(jPanel1Layout.createSequentialGroup()
+
+
+        // Bố trí bên trong RoundedPanel
+        GroupLayout formLayout = new GroupLayout(formPanel);
+        formPanel.setLayout(formLayout);
+        formLayout.setHorizontalGroup(
+            formLayout.createParallelGroup(GroupLayout.Alignment.LEADING)
+                .addGroup(formLayout.createSequentialGroup()
                     .addGap(20)
+                    .addGroup(formLayout.createParallelGroup(GroupLayout.Alignment.TRAILING)
+                        .addComponent(jLabel1, GroupLayout.DEFAULT_SIZE, 300, Short.MAX_VALUE)
+                        .addComponent(txtUser, GroupLayout.DEFAULT_SIZE, GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                        .addComponent(txtPass, GroupLayout.DEFAULT_SIZE, GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
+                        .addComponent(cmdSignIn, GroupLayout.DEFAULT_SIZE, GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE))
+                    .addGap(20))
+        );
+        formLayout.setVerticalGroup(
+            formLayout.createParallelGroup(GroupLayout.Alignment.LEADING)
+                .addGroup(formLayout.createSequentialGroup()
                     .addComponent(jLabel1)
                     .addGap(20)
-                    .addComponent(txtUser, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                    .addComponent(txtPass, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addGap(30)
-                    .addComponent(cmdSignIn, javax.swing.GroupLayout.PREFERRED_SIZE, 40, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addContainerGap())
+                    .addComponent(txtUser, GroupLayout.PREFERRED_SIZE, GroupLayout.DEFAULT_SIZE, GroupLayout.PREFERRED_SIZE)
+                    .addGap(10)
+                    .addComponent(txtPass, GroupLayout.PREFERRED_SIZE, GroupLayout.DEFAULT_SIZE, GroupLayout.PREFERRED_SIZE)
+                    .addGap(20)
+                    .addComponent(cmdSignIn, GroupLayout.PREFERRED_SIZE, 40, GroupLayout.PREFERRED_SIZE)
+                    .addContainerGap(20, Short.MAX_VALUE))
         );
 
-        javax.swing.GroupLayout panelLoginLayout = new javax.swing.GroupLayout(panelLogin);
+        // Đặt RoundedPanel vào giữa màn hình
+        GroupLayout panelLoginLayout = new GroupLayout(panelLogin);
         panelLogin.setLayout(panelLoginLayout);
         panelLoginLayout.setHorizontalGroup(
-            panelLoginLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            panelLoginLayout.createParallelGroup(GroupLayout.Alignment.CENTER)
                 .addGroup(panelLoginLayout.createSequentialGroup()
-                    .addContainerGap(427, Short.MAX_VALUE)
-                    .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addContainerGap(428, Short.MAX_VALUE))
+                    .addGap(430)
+                    .addComponent(formPanel, GroupLayout.PREFERRED_SIZE, GroupLayout.DEFAULT_SIZE, GroupLayout.PREFERRED_SIZE)
+                    .addGap(430))
         );
         panelLoginLayout.setVerticalGroup(
-            panelLoginLayout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+            panelLoginLayout.createParallelGroup(GroupLayout.Alignment.CENTER)
                 .addGroup(panelLoginLayout.createSequentialGroup()
-                    .addContainerGap(63, Short.MAX_VALUE)
-                    .addComponent(jPanel1, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addContainerGap(233, Short.MAX_VALUE))
+                    .addGap(120)
+                    .addComponent(formPanel, GroupLayout.PREFERRED_SIZE, GroupLayout.DEFAULT_SIZE, GroupLayout.PREFERRED_SIZE)
+                    .addGap(120))
         );
 
         background1.add(panelLogin, "card2");
 
-        javax.swing.GroupLayout layout = new javax.swing.GroupLayout(getContentPane());
-        getContentPane().setLayout(layout);
-        layout.setHorizontalGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(background1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-        );
-        layout.setVerticalGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-            .addComponent(background1, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-        );
-
+        getContentPane().setLayout(new BorderLayout());
+        getContentPane().add(background1, BorderLayout.CENTER);
         pack();
         setLocationRelativeTo(null);
     }
@@ -277,7 +264,7 @@ public class Gui_DangNhap extends javax.swing.JFrame {
                 }
             }
         }
-    }
+    } 
 
     private void enableLogin(boolean action) {
         txtUser.setEditable(action);
@@ -285,7 +272,4 @@ public class Gui_DangNhap extends javax.swing.JFrame {
         cmdSignIn.setEnabled(action);
     }
 
-    // public static void main(String[] args) {
-    //     java.awt.EventQueue.invokeLater(() -> new Gui_DangNhap().setVisible(true));
-    // }
 }

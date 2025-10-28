@@ -19,6 +19,7 @@ import com.toedter.calendar.JTextFieldDateEditor;
 
 import dao.Dao_DangNhap;
 import dao.Dao_NhanVien;
+import java.sql.SQLException;
 
 public class Panel_NhanVien extends javax.swing.JPanel {
     private JTextField txtTen, txtSoDienThoai, txtSoCCCD, txtEmail;
@@ -66,34 +67,10 @@ public class Panel_NhanVien extends javax.swing.JPanel {
         contentPanel.add(Box.createVerticalStrut(10));
         contentPanel.add(buttonPanel);
 
-//        mainPanel.add(createHeaderPanel(), BorderLayout.NORTH);
         mainPanel.add(contentPanel, BorderLayout.CENTER);
         add(mainPanel, BorderLayout.CENTER);
     }
     
-    
-    
-    
-    
-//    private JPanel createHeaderPanel() {
-//        JPanel headerPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 12, 10));
-//        headerPanel.setBackground(Color.WHITE);
-//        headerPanel.setBorder(BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(220, 220, 220)));
-//        
-//        // Icon
-//        JLabel iconLabel = new JLabel("👤");
-//        iconLabel.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 30));
-//        
-//        // Title
-//        JLabel lblHeader = new JLabel("Quản Lí Nhân Viên");
-//        lblHeader.setFont(new Font("Segoe UI", Font.BOLD, 30));
-//        lblHeader.setForeground(new Color(60, 60, 60));
-//        
-//        headerPanel.add(iconLabel);
-//        headerPanel.add(lblHeader);
-//        
-//        return headerPanel;
-//    }
     
     
     private JPanel createInfoPanel() {
@@ -244,7 +221,7 @@ public class Panel_NhanVien extends javax.swing.JPanel {
         
         gbc.gridx = 3; gbc.anchor = GridBagConstraints.WEST;
         gbc.weightx = 1.0; // Sửa lỗi co cụm
-        cboChucVu = new JComboBox<>(new String[]{"NhanVienBanVeTau", "QuanLyGa"});
+        cboChucVu = new JComboBox<>(new String[]{"QuanLyGa", "NhanVienBanVe"}); // Đã sửa thứ tự để khớp SQL
         cboChucVu.setFont(fieldFont);
         cboChucVu.setPreferredSize(fieldSize);
         formPanel.add(cboChucVu, gbc);
@@ -284,7 +261,7 @@ public class Panel_NhanVien extends javax.swing.JPanel {
         
         // Table
         String[] columns = {"Mã NV", "Tên", "Giới Tính", "Ngày vào làm", 
-                           "Ngày Sinh", "SĐT", "Email", "Số CCCD", "Chức Vụ", "Trạng Thái"};
+        					"Ngày Sinh", "SĐT", "Email", "Số CCCD", "Chức Vụ", "Trạng Thái"};
         modelDanhSach = new DefaultTableModel(columns, 0) {
             @Override
             public boolean isCellEditable(int row, int column) {
@@ -320,6 +297,7 @@ public class Panel_NhanVien extends javax.swing.JPanel {
         
         return panel;
     }
+    
     
     
     
@@ -369,7 +347,7 @@ public class Panel_NhanVien extends javax.swing.JPanel {
         gbc.gridy = 4;
         formPanel.add(new JLabel("Chức vụ:"), gbc);
         gbc.gridy = 5;
-        cboLocChucVu = new JComboBox<>(new String[]{"Tất cả", "NhanVienBanVeTau", "QuanLyGa"});
+        cboLocChucVu = new JComboBox<>(new String[]{"Tất cả", "QuanLyGa", "NhanVienBanVe"}); // Đã sửa thứ tự để khớp SQL
         cboLocChucVu.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         formPanel.add(cboLocChucVu, gbc);
 
@@ -416,6 +394,7 @@ public class Panel_NhanVien extends javax.swing.JPanel {
 
         return panel;
     }
+    
     
     
 
@@ -518,21 +497,21 @@ public class Panel_NhanVien extends javax.swing.JPanel {
     
     // ===== XỬ LÝ DATABASE SỬ DỤNG DatabaseConnection =====
     
-    private void loadDataToTable(List<NhanVien> danhSach) { 
+    private void loadDataToTable(List<NhanVien> danhSach) {	
         modelDanhSach.setRowCount(0);
         SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
 
         for (NhanVien nv : danhSach) { // Giờ có thể duyệt qua danh sách NhanVien
             modelDanhSach.addRow(new Object[]{
-                nv.getMaNhanVien(), 
+                nv.getMaNhanVien(),	
                 nv.getHoTen(),
                 nv.isGioiTinh() ? "Nam" : "Nữ",
-                sdf.format(nv.getNgayVaoLam()), 
+                sdf.format(nv.getNgayVaoLam()),	
                 sdf.format(nv.getNgaySinh()),
-                nv.getSoDienThoai(), 
-                nv.getEmail(), 
+                nv.getSoDienThoai(),	
+                nv.getEmail(),	
                 nv.getSoCCCD(),
-                nv.getChucVu(), 
+                nv.getChucVu(),	
                 nv.getTrangThai()
             });
         }
@@ -566,46 +545,106 @@ public class Panel_NhanVien extends javax.swing.JPanel {
     
     private NhanVien layDuLieuTuForm() {
         String ma = (maNhanVienDaChon != null) ? maNhanVienDaChon : nhanVienDAO.taoMaNhanVienMoi();
-                return new NhanVien(
-                ma,
-                txtTen.getText().trim(),
-                dateNgaySinh.getDate(),
-                dateNgayVaoLam.getDate(),
-                txtSoCCCD.getText().trim(),
-                cboGioiTinh.getSelectedItem().toString().equals("Nam"),
-                txtSoDienThoai.getText().trim(),
-                txtEmail.getText().trim(),
-                cboChucVu.getSelectedItem().toString(),
-                cboTrangThai.getSelectedItem().toString()
+        return new NhanVien(
+            ma,
+            txtTen.getText().trim(),
+            dateNgaySinh.getDate(),
+            dateNgayVaoLam.getDate(),
+            txtSoCCCD.getText().trim(),
+            cboGioiTinh.getSelectedItem().toString().equals("Nam"),
+            txtSoDienThoai.getText().trim(),
+            txtEmail.getText().trim(),
+            cboChucVu.getSelectedItem().toString(),
+            cboTrangThai.getSelectedItem().toString()
         );
     }
     
     private void themNhanVien() {
-        if (validateInput()) { // Chỉ thực hiện khi dữ liệu hợp lệ
+        if (validateInput()) { 
             NhanVien nvMoi = layDuLieuTuForm();
             nvMoi.setMaNhanVien(nhanVienDAO.taoMaNhanVienMoi());
-            if (nhanVienDAO.themNhanVien(nvMoi)) {
-                JOptionPane.showMessageDialog(this, "Thêm nhân viên thành công!");
-                loadDataToTable(nhanVienDAO.getAllNhanVien());
-                huyBo();
-            } else {
-                JOptionPane.showMessageDialog(this, "Thêm nhân viên thất bại!");
+            
+            try {
+                String maNVHienTai = null; // Không loại trừ ai khi thêm mới
+                
+                // 💡 BƯỚC 1: KIỂM TRA TRÙNG LẶP TRƯỚC KHI INSERT
+                if (nhanVienDAO.kiemTraSoDienThoaiTonTai(nvMoi.getSoDienThoai(), maNVHienTai)) {
+                    JOptionPane.showMessageDialog(this, "Lỗi: Số điện thoại này đã được sử dụng.", "Lỗi Trùng Lặp", JOptionPane.ERROR_MESSAGE);
+                    txtSoDienThoai.requestFocus();
+                    return;
+                }
+                if (nhanVienDAO.kiemTraCccdTonTai(nvMoi.getSoCCCD(), maNVHienTai)) {
+                    JOptionPane.showMessageDialog(this, "Lỗi: Số CCCD này đã được sử dụng.", "Lỗi Trùng Lặp", JOptionPane.ERROR_MESSAGE);
+                    txtSoCCCD.requestFocus();
+                    return;
+                }
+                if (nhanVienDAO.kiemTraEmailTonTai(nvMoi.getEmail(), maNVHienTai)) {
+                    JOptionPane.showMessageDialog(this, "Lỗi: Email này đã được sử dụng.", "Lỗi Trùng Lặp", JOptionPane.ERROR_MESSAGE);
+                    txtEmail.requestFocus();
+                    return;
+                }
+                
+                if (nhanVienDAO.themNhanVien(nvMoi)) { // DAO giờ chỉ trả về true/false hoặc ném lỗi nếu có vấn đề CSDL khác
+                    JOptionPane.showMessageDialog(this, "Thêm nhân viên thành công!");
+                    loadDataToTable(nhanVienDAO.getAllNhanVien());
+                    huyBo();
+                } else {
+                    JOptionPane.showMessageDialog(this, "Thêm nhân viên thất bại! (Lỗi hệ thống CSDL)", "Lỗi", JOptionPane.ERROR_MESSAGE);
+                }
+                
+            } catch (SQLException ex) {
+                JOptionPane.showMessageDialog(this, "Lỗi hệ thống CSDL khi thêm nhân viên: " + ex.getMessage(), "Lỗi Hệ Thống", JOptionPane.ERROR_MESSAGE);
+                ex.printStackTrace();
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(this, "Lỗi không xác định: " + ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
+                ex.printStackTrace();
             }
         }
     }
     
+ // Trong Panel_NhanVien.java
     private void suaNhanVien() {
         if (maNhanVienDaChon == null) {
             JOptionPane.showMessageDialog(this, "Vui lòng chọn một nhân viên để cập nhật!");
             return;
         }
-        NhanVien nvSua = layDuLieuTuForm();
-        if (nhanVienDAO.suaNhanVien(nvSua)) {
-            JOptionPane.showMessageDialog(this, "Cập nhật thành công!");
-            loadDataToTable(nhanVienDAO.getAllNhanVien());
-            huyBo();
-        } else {
-            JOptionPane.showMessageDialog(this, "Cập nhật thất bại!");
+        if (validateInput()) {
+            NhanVien nvSua = layDuLieuTuForm();
+            
+            try {
+                String maNVHienTai = maNhanVienDaChon; // Loại trừ chính nhân viên đang sửa
+                
+                if (nhanVienDAO.kiemTraSoDienThoaiTonTai(nvSua.getSoDienThoai(), maNVHienTai)) {
+                    JOptionPane.showMessageDialog(this, "Lỗi: Số điện thoại này đã được sử dụng bởi người khác.", "Lỗi Trùng Lặp", JOptionPane.ERROR_MESSAGE);
+                    txtSoDienThoai.requestFocus();
+                    return;
+                }
+                if (nhanVienDAO.kiemTraCccdTonTai(nvSua.getSoCCCD(), maNVHienTai)) {
+                    JOptionPane.showMessageDialog(this, "Lỗi: Số CCCD này đã được sử dụng bởi người khác.", "Lỗi Trùng Lặp", JOptionPane.ERROR_MESSAGE);
+                    txtSoCCCD.requestFocus();
+                    return;
+                }
+                if (nhanVienDAO.kiemTraEmailTonTai(nvSua.getEmail(), maNVHienTai)) {
+                    JOptionPane.showMessageDialog(this, "Lỗi: Email này đã được sử dụng bởi người khác.", "Lỗi Trùng Lặp", JOptionPane.ERROR_MESSAGE);
+                    txtEmail.requestFocus();
+                    return;
+                }
+                
+                if (nhanVienDAO.suaNhanVien(nvSua)) {
+                    JOptionPane.showMessageDialog(this, "Cập nhật thành công!");
+                    loadDataToTable(nhanVienDAO.getAllNhanVien());
+                    huyBo();
+                } else {
+                    JOptionPane.showMessageDialog(this, "Cập nhật thất bại! (Lỗi hệ thống CSDL)", "Lỗi", JOptionPane.ERROR_MESSAGE);
+                }
+            } catch (SQLException ex) {
+                // Bắt lỗi hệ thống CSDL
+                JOptionPane.showMessageDialog(this, "Lỗi hệ thống CSDL khi cập nhật nhân viên: " + ex.getMessage(), "Lỗi Hệ Thống", JOptionPane.ERROR_MESSAGE);
+                ex.printStackTrace();
+            } catch (Exception ex) {
+                 JOptionPane.showMessageDialog(this, "Lỗi không xác định: " + ex.getMessage(), "Lỗi", JOptionPane.ERROR_MESSAGE);
+                 ex.printStackTrace();
+            }
         }
     }
 
@@ -621,7 +660,7 @@ public class Panel_NhanVien extends javax.swing.JPanel {
                 loadDataToTable(nhanVienDAO.getAllNhanVien());
                 huyBo();
             } else {
-                JOptionPane.showMessageDialog(this, "Xóa thất bại! (Có thể do lỗi ràng buộc khóa ngoại)");
+                JOptionPane.showMessageDialog(this, "Xóa thất bại! (Nhân viên này có thể đang liên kết với Hóa Đơn hoặc Tài Khoản)", "Lỗi", JOptionPane.ERROR_MESSAGE);
             }
         }
     }
@@ -635,7 +674,7 @@ public class Panel_NhanVien extends javax.swing.JPanel {
 
             List<NhanVien> ketQua = nhanVienDAO.locNhanVien(maNV, gioiTinh, chucVu, trangThai);
 
-          
+        
             loadDataToTable(ketQua);
         } catch (Exception e) {
             JOptionPane.showMessageDialog(this, "Lỗi khi lọc dữ liệu: " + e.getMessage());
@@ -644,6 +683,7 @@ public class Panel_NhanVien extends javax.swing.JPanel {
     }
 
     private void lamMoiLoc() {
+        txtLocMaNV.setText("");
         cboLocGioiTinh.setSelectedIndex(0);
         cboLocChucVu.setSelectedIndex(0);
         cboLocTrangThai.setSelectedIndex(0);
@@ -701,7 +741,7 @@ public class Panel_NhanVien extends javax.swing.JPanel {
             txtSoCCCD.requestFocus();
             return false;
         }
-        return true; 
+        return true;	
     }
     
     private void huyBo() {

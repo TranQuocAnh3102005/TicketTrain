@@ -150,10 +150,10 @@ public class Panel_TraCuuNhanVien extends JPanel {
             m.setRowCount(0);
             for (VeTau v : danhSachVeTau)
                 m.addRow(new Object[]{
-                        v.getMaVeTau(), v.getTenHanhKhach(),
+                        v.getMaVe(), v.getTenHanhKhach(),
                         v.getNgaySinh() != null ? v.getNgaySinh().format(FMT) : "",
-                        String.format("%,.0f", v.getGiaVeTau()),
-                        v.getTinhTrangVeTau()
+                        String.format("%,.0f", v.getGiaVe()),
+                        v.getTinhTrangVe()
                 });
         }
 
@@ -162,7 +162,7 @@ public class Panel_TraCuuNhanVien extends JPanel {
             LocalDate from = ((Date) dateFrom.getValue()).toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
             LocalDate to = ((Date) dateTo.getValue()).toInstant().atZone(ZoneId.systemDefault()).toLocalDate();
             List<VeTau> filtered = danhSachVeTau.stream()
-                    .filter(v -> v.getMaVeTau().toLowerCase().contains(keyword))
+                    .filter(v -> v.getMaVe().toLowerCase().contains(keyword))
                     .filter(v -> v.getNgaySinh() != null &&
                             !v.getNgaySinh().isBefore(from) && !v.getNgaySinh().isAfter(to))
                     .collect(Collectors.toList());
@@ -170,14 +170,14 @@ public class Panel_TraCuuNhanVien extends JPanel {
             m.setRowCount(0);
             for (VeTau v : filtered)
                 m.addRow(new Object[]{
-                        v.getMaVeTau(), v.getTenHanhKhach(),
+                        v.getMaVe(), v.getTenHanhKhach(),
                         v.getNgaySinh() != null ? v.getNgaySinh().format(FMT) : "",
-                        String.format("%,.0f", v.getGiaVeTau()), v.getTinhTrangVeTau()
+                        String.format("%,.0f", v.getGiaVe()), v.getTinhTrangVe()
                 });
         }
 
         private void showVeTauDetail(VeTau v) {
-            JDialog d = new JDialog((Frame) null, "Chi tiết vé " + v.getMaVeTau(), true);
+            JDialog d = new JDialog((Frame) null, "Chi tiết vé " + v.getMaVe(), true);
             d.setSize(600, 450);
             d.setLocationRelativeTo(null);
             d.setLayout(new BorderLayout(10, 10));
@@ -197,14 +197,14 @@ public class Panel_TraCuuNhanVien extends JPanel {
                     new Font("Segoe UI", Font.BOLD, 13),
                     new Color(70, 70, 70)));
 
-            card.add(new JLabel("Mã vé: " + v.getMaVeTau()));
+            card.add(new JLabel("Mã vé: " + v.getMaVe()));
             card.add(new JLabel("Tên hành khách: " + v.getTenHanhKhach()));
             card.add(new JLabel("Ngày sinh: " + (v.getNgaySinh() != null ? v.getNgaySinh().format(FMT) : "")));
-            card.add(new JLabel("Giá vé: " + String.format("%,.0f VND", v.getGiaVeTau())));
-            card.add(new JLabel("Tình trạng: " + v.getTinhTrangVeTau()));
+            card.add(new JLabel("Giá vé: " + String.format("%,.0f VND", v.getGiaVe())));
+            card.add(new JLabel("Tình trạng: " + v.getTinhTrangVe()));
             card.add(new JLabel("Mã KH: " + v.getMaKH()));
 
-            HoaDon hd = new Dao_HoaDon().findByVeTau(v.getMaVeTau());
+            HoaDon hd = new Dao_HoaDon().findByVeTau(v.getMaVe());
             JPanel cardHD = new JPanel(new GridLayout(0, 2, 15, 10));
             cardHD.setBackground(Color.WHITE);
             cardHD.setBorder(BorderFactory.createTitledBorder(
@@ -332,10 +332,10 @@ public class Panel_TraCuuNhanVien extends JPanel {
                     new String[]{"Mã vé", "Ngày sinh", "Giá vé", "Tình trạng"}, 0);
             for (VeTau v : VeTauList)
                 model.addRow(new Object[]{
-                        v.getMaVeTau(),
+                        v.getMaVe(),
                         v.getNgaySinh() != null ? v.getNgaySinh().format(FMT) : "",
-                        String.format("%,.0f", v.getGiaVeTau()),
-                        v.getTinhTrangVeTau()
+                        String.format("%,.0f", v.getGiaVe()),
+                        v.getTinhTrangVe()
                 });
             JTable tbl = new JTable(model);
             tbl.setRowHeight(25);
@@ -468,8 +468,8 @@ public class Panel_TraCuuNhanVien extends JPanel {
                     new String[]{"Mã vé", "Hành khách", "Giá vé", "Tình trạng"}, 0);
             for (VeTau v : VeTauList)
                 model.addRow(new Object[]{
-                        v.getMaVeTau(), v.getTenHanhKhach(),
-                        String.format("%,.0f", v.getGiaVeTau()), v.getTinhTrangVeTau()
+                        v.getMaVe(), v.getTenHanhKhach(),
+                        String.format("%,.0f", v.getGiaVe()), v.getTinhTrangVe()
                 });
             JTable tbl = new JTable(model);
             tbl.setRowHeight(25);

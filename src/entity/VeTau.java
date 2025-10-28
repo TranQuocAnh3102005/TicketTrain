@@ -1,88 +1,81 @@
+
 package entity;
 
+import java.io.Serializable;
+import java.math.BigDecimal;
+import java.text.SimpleDateFormat;
 import java.time.LocalDate;
 
-public class VeTau {
-    private String maVeTau;
-    private String tenHanhKhach;
-    private LocalDate ngaySinh;
-    private double giaVeTau;
-    private String tinhTrangVeTau;
-    private String maKH;
-    private String maHD; // có thể null nếu vé chưa thanh toán
+public class VeTau implements Serializable {
+    private String maVe; // CHAR(14), PK
+    private String maKH; // VARCHAR(10), NOT NULL, FK to KhachHang
+    private String maLichTrinh; // VARCHAR(15), NOT NULL, FK to LichTrinh
+    private String maLoaiVe; // VARCHAR(10), NOT NULL, FK to LoaiVe
+    private String maSoCho; // VARCHAR(15), NOT NULL, FK to ChoNgoi
+    private String tenHanhKhach; // NVARCHAR(100), NOT NULL
+    private String soCCCD; // CHAR(12), NOT NULL
+    private LocalDate ngaySinh; // DATE, NOT NULL
+    private String tinhTrangVe; // NVARCHAR(20), NOT NULL, DEFAULT 'Đã bán'
+    private boolean khuHoi; // BIT, NOT NULL, DEFAULT 0
+    private BigDecimal giaVe; // DECIMAL(12,2), NOT NULL
+    private BigDecimal giaGiam; // DECIMAL(12,2), NOT NULL
 
-    public VeTau() {
-    }
+    public VeTau() {}
 
-    public VeTau(String maVeTau, String tenHanhKhach, LocalDate ngaySinh, double giaVeTau,
-                 String tinhTrangVeTau, String maKH, String maHD) {
-        this.maVeTau = maVeTau;
-        this.tenHanhKhach = tenHanhKhach;
-        this.ngaySinh = ngaySinh;
-        this.giaVeTau = giaVeTau;
-        this.tinhTrangVeTau = tinhTrangVeTau;
+    public VeTau(String maVe, String maKH, String maLichTrinh, String maLoaiVe, String maSoCho,
+              String tenHanhKhach, String soCCCD, LocalDate ngaySinh, String tinhTrangVe,
+              boolean khuHoi, BigDecimal giaVe, BigDecimal giaGiam) {
+        this.maVe = maVe;
         this.maKH = maKH;
-        this.maHD = maHD;
-    }
-
-    public String getMaVeTau() {
-        return maVeTau;
-    }
-
-    public void setMaVeTau(String maVeTau) {
-        this.maVeTau = maVeTau;
-    }
-
-    public String getTenHanhKhach() {
-        return tenHanhKhach;
-    }
-
-    public void setTenHanhKhach(String tenHanhKhach) {
+        this.maLichTrinh = maLichTrinh;
+        this.maLoaiVe = maLoaiVe;
+        this.maSoCho = maSoCho;
         this.tenHanhKhach = tenHanhKhach;
-    }
-
-    public LocalDate getNgaySinh() {
-        return ngaySinh;
-    }
-
-    public void setNgaySinh(LocalDate ngaySinh) {
+        this.soCCCD = soCCCD;
         this.ngaySinh = ngaySinh;
+        this.tinhTrangVe = tinhTrangVe;
+        this.khuHoi = khuHoi;
+        this.giaVe = giaVe;
+        this.giaGiam = giaGiam;
+    }
+    public static String generateMaVe(int sequence) {
+        String prefix = "V";
+        String datePart = new SimpleDateFormat("yyyyMMdd").format(new java.util.Date());
+        return prefix + datePart + String.format("%05d", sequence);
     }
 
-    public double getGiaVeTau() {
-        return giaVeTau;
-    }
 
-    public void setGiaVeTau(double giaVeTau) {
-        this.giaVeTau = giaVeTau;
-    }
-
-    public String getTinhTrangVeTau() {
-        return tinhTrangVeTau;
-    }
-
-    public void setTinhTrangVeTau(String tinhTrangVeTau) {
-        this.tinhTrangVeTau = tinhTrangVeTau;
-    }
-
-    public String getMaKH() {
-        return maKH;
-    }
-
-    public void setMaKH(String maKH) {
-        this.maKH = maKH;
-    }
-
-    public String getMaHD() {
-        return maHD;
-    }
-
-    public void setMaHD(String maHD) {
-        this.maHD = maHD;
-    }
+    
+    public String getMaVe() { return maVe; }
+    public void setMaVe(String maVe) { this.maVe = maVe; }
+    public String getMaKH() { return maKH; }
+    public void setMaKH(String maKH) { this.maKH = maKH; }
+    public String getMaLichTrinh() { return maLichTrinh; }
+    public void setMaLichTrinh(String maLichTrinh) { this.maLichTrinh = maLichTrinh; }
+    public String getMaLoaiVe() { return maLoaiVe; }
+    public void setMaLoaiVe(String maLoaiVe) { this.maLoaiVe = maLoaiVe; }
+    public String getMaSoCho() { return maSoCho; }
+    public void setMaSoCho(String maSoCho) { this.maSoCho = maSoCho; }
+    public String getTenHanhKhach() { return tenHanhKhach; }
+    public void setTenHanhKhach(String tenHanhKhach) { this.tenHanhKhach = tenHanhKhach; }
+    public String getSoCCCD() { return soCCCD; }
+    public void setSoCCCD(String soCCCD) { this.soCCCD = soCCCD; }
+    public LocalDate getNgaySinh() { return ngaySinh; }
+    public void setNgaySinh(LocalDate ngaySinh) { this.ngaySinh = ngaySinh; }
+    public String getTinhTrangVe() { return tinhTrangVe; }
+    public void setTinhTrangVe(String tinhTrangVe) { this.tinhTrangVe = tinhTrangVe; }
+    public boolean isKhuHoi() { return khuHoi; }
+    public void setKhuHoi(boolean khuHoi) { this.khuHoi = khuHoi; }
+    public BigDecimal getGiaVe() { return giaVe; }
+    public void setGiaVe(BigDecimal giaVe) { this.giaVe = giaVe; }
+    public BigDecimal getGiaGiam() { return giaGiam; }
+    public void setGiaGiam(BigDecimal giaGiam) { this.giaGiam = giaGiam; }
 
     @Override
     public String toString() {
-        return maVeTau + " - " + tenHanhKhach + " - " + giaVeTau;
+        return "Ve{maVe='" + maVe + "', maKH='" + maKH + "', maLichTrinh='" + maLichTrinh +
+                "', maLoaiVe='" + maLoaiVe + "', maSoCho='" + maSoCho + "', tenHanhKhach='" + tenHanhKhach +
+                "', soCCCD='" + soCCCD + "', ngaySinh=" + ngaySinh + ", tinhTrangVe='" + tinhTrangVe +
+                "', khuHoi=" + khuHoi + ", giaVe=" + giaVe + ", giaGiam=" + giaGiam + "}";
     }
 }

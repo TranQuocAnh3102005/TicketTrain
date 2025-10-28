@@ -3,6 +3,7 @@ package entity;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.sql.Date;
 import java.time.LocalDate;
 
 public class HoaDon implements Serializable {
@@ -26,7 +27,19 @@ public class HoaDon implements Serializable {
         this.tongTien = tongTien;
         this.tongGiamGia = tongGiamGia;
     }
-
+ // Constructor mới để hỗ trợ java.util.Date
+    public HoaDon(String maHD, String maNV, String maKH, Date ngayLapHoaDon, String maKM,
+                  BigDecimal tongTien, BigDecimal tongGiamGia) {
+        this.maHD = maHD;
+        this.maNV = maNV;
+        this.maKH = maKH;
+        this.ngayLapHoaDon = ngayLapHoaDon != null ? ngayLapHoaDon.toInstant()
+                .atZone(java.time.ZoneId.systemDefault()).toLocalDate() : null;
+        this.maKM = maKM;
+        this.tongTien = tongTien;
+        this.tongGiamGia = tongGiamGia;
+    }
+    
     public String getMaHD() { return maHD; }
     public void setMaHD(String maHD) { this.maHD = maHD; }
     public String getMaNV() { return maNV; }

@@ -1,5 +1,7 @@
 package entity;
 
+import java.time.LocalDate;
+
 public class KhachHang {
     private String maKH;
     private String tenKH;
@@ -7,6 +9,8 @@ public class KhachHang {
     private String sdt;
     private String email;
 
+    private LocalDate ngaySinh; // DATE, NOT NULL
+    
     public KhachHang() {}
 
     public KhachHang(String maKH, String tenKH, String soCCCD, String sdt, String email) {
@@ -16,7 +20,15 @@ public class KhachHang {
         this.sdt = sdt;
         this.email = email;
     }
-
+    public KhachHang(String maKH, String tenKH, String soCCCD, String sdt, String email, LocalDate ngaySinh) {
+        this.maKH = maKH;
+        this.tenKH = tenKH;
+        this.soCCCD = soCCCD;
+        this.sdt = sdt;
+        this.email = email;
+        this.ngaySinh = ngaySinh;
+    }
+    
 	public String getMaKH() {
 		return maKH;
 	}
@@ -53,6 +65,8 @@ public class KhachHang {
 		return email;
 	}
 
+	 public LocalDate getNgaySinh() { return ngaySinh; }
+	    public void setNgaySinh(LocalDate ngaySinh) { this.ngaySinh = ngaySinh; }
 	public void setEmail(String email) {
 		this.email = email;
 	}

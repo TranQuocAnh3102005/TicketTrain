@@ -9,7 +9,13 @@ import java.awt.*;
 import java.awt.event.*;
 import java.text.SimpleDateFormat;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+
 import com.toedter.calendar.JDateChooser;
 
 import connect_database.DatabaseConnection;
@@ -20,16 +26,19 @@ public class Panel_BanVe extends javax.swing.JPanel {
 
     private int selectedTrainIndex = -1;
     private int selectedCoachIndex = -1;
-    private int selectedSeatIndex = -1;
+    
+    // ✅ THAY ĐỔI: Từ int sang List để lưu nhiều ghế
+    private List<Integer> selectedSeatIndices = new ArrayList<>();
+    
     private Connection connection;
-    private Ga_Dao gaDao;
+    private Dao_GaTau gaDao;
     private Dao_LichTrinh lichTrinhDao;
-    private ChuyenTau_Dao chuyenTauDao;
-    private Dao_Toa toaDao;
-    private ChoNgoi_Dao choNgoiDao;
-    private Ve_Dao veDao;
-    private LoaiToa_Dao loaiToaDao;
-    private KhoangCachGa_Dao khoangCachGaDao;
+    private Dao_ChuyenTau chuyenTauDao;
+    private Dao_ToaTau toaDao;
+    private Dao_ChoNgoi choNgoiDao;
+    private Dao_VeTau veDao;
+    private Dao_LoaiToa loaiToaDao;
+    private Dao_KhoangCachGa khoangCachGaDao;
 
     private List<LichTrinh> lichTrinhDi;
     private List<LichTrinh> lichTrinhVe;
@@ -37,44 +46,57 @@ public class Panel_BanVe extends javax.swing.JPanel {
     private String selectedMaLichTrinhVe;
     
     private JPanel mainPanel;
-    
-    public Panel_BanVe() {
+
+    public Panel_BanVe(JPanel mainPanel) {
+        this.mainPanel = mainPanel; // BẮT BUỘC
         initDatabase();
         initComponents();
         loadGaData();
+        // gọi lấy 
+        loadNearestFutureTrainWhenOpen();
+        
+     // Sau khi combobox có item → mới được phép chọn ga & hiển thị lịch trình gần nhất
+        SwingUtilities.invokeLater(() -> {
+            loadNearestFutureTrainWhenOpen();
+        });
         setupTrainList();
         setupCoachList();
         setupSeatGrid();
         setupRadioButtonListeners();
     }
+   
 
     private void initDatabase() {
         try {
+            // ✅ Lấy 1 kết nối duy nhất từ DatabaseConnection
             connection = DatabaseConnection.getInstance().getConnection();
+
             if (connection != null) {
-                gaDao = new Ga_Dao(connection);
+                // ✅ Truyền connection chung vào tất cả DAO
+                gaDao = new Dao_GaTau(); // Cái này ít dùng nên để riêng
                 lichTrinhDao = new Dao_LichTrinh(connection);
-                chuyenTauDao = new ChuyenTau_Dao(connection);
-                toaDao = new Dao_Toa(connection);
-                choNgoiDao = new ChoNgoi_Dao(connection);
-                veDao = new Ve_Dao(connection);
-                loaiToaDao = new LoaiToa_Dao(connection);
-                khoangCachGaDao = new KhoangCachGa_Dao(connection);
-                System.out.println("✅ Khởi tạo các DAO thành công!");
+                chuyenTauDao = new Dao_ChuyenTau(connection);
+                toaDao = new Dao_ToaTau(connection);
+                choNgoiDao = new Dao_ChoNgoi(connection);
+               
+                veDao = new Dao_VeTau(connection);
+                loaiToaDao = new Dao_LoaiToa(connection);
+                khoangCachGaDao = new Dao_KhoangCachGa(connection);
+
+                System.out.println("✅ Khởi tạo DAO với cùng Connection thành công!");
             } else {
-                JOptionPane.showMessageDialog(this, 
-                    "Không thể kết nối đến database!", 
-                    "Lỗi", 
-                    JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(this,
+                    "Không thể kết nối đến cơ sở dữ liệu!",
+                    "Lỗi", JOptionPane.ERROR_MESSAGE);
             }
         } catch (Exception e) {
             e.printStackTrace();
-            JOptionPane.showMessageDialog(this, 
-                "Lỗi khi khởi tạo database: " + e.getMessage(), 
-                "Lỗi", 
-                JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this,
+                "Lỗi khi khởi tạo cơ sở dữ liệu: " + e.getMessage(),
+                "Lỗi", JOptionPane.ERROR_MESSAGE);
         }
     }
+
 
     private void loadGaData() {
         try {
@@ -82,24 +104,41 @@ public class Panel_BanVe extends javax.swing.JPanel {
                 List<String> danhSachGa = gaDao.getTenGaList();
                 jComboBox1.removeAllItems();
                 jComboBox2.removeAllItems();
+
                 for (String tenGa : danhSachGa) {
                     jComboBox1.addItem(tenGa);
                     jComboBox2.addItem(tenGa);
                 }
+
                 if (danhSachGa.size() >= 2) {
                     jComboBox1.setSelectedIndex(0);
                     jComboBox2.setSelectedIndex(1);
                 }
-                System.out.println("Load danh sách ga thành công: " + danhSachGa.size() + " ga");
+
+                if (jComboBox1.getItemCount() > 0 && jComboBox2.getItemCount() > 0) {
+                    String gaDi = (String) jComboBox1.getSelectedItem();
+                    String gaDen = (String) jComboBox2.getSelectedItem();
+
+                    if (gaDi != null && gaDen != null && !gaDi.equals(gaDen)) {
+                        List<LichTrinh> lichTrinhList = lichTrinhDao.getLichTrinhTheoGa(gaDi, gaDen);
+                        System.out.println("✅ Tìm thấy " + lichTrinhList.size() + " lịch trình từ " + gaDi + " → " + gaDen);
+
+                        // ✅ Hiển thị dữ liệu ra bảng
+                        populateTrainTable(jTable1, lichTrinhList, gaDi, gaDen);
+                    } else {
+                        System.out.println("⚠️ Hai ga giống nhau hoặc null, không truy vấn.");
+                    }
+                }
             }
         } catch (Exception e) {
             e.printStackTrace();
-            JOptionPane.showMessageDialog(this, 
-                "Lỗi khi tải dữ liệu ga: " + e.getMessage(), 
-                "Lỗi", 
+            JOptionPane.showMessageDialog(this,
+                "Lỗi khi tải dữ liệu ga: " + e.getMessage(),
+                "Lỗi",
                 JOptionPane.ERROR_MESSAGE);
         }
     }
+
 
     @SuppressWarnings("unchecked")
     private void initComponents() {
@@ -274,9 +313,9 @@ public class Panel_BanVe extends javax.swing.JPanel {
         jLabel7.setForeground(Color.WHITE);
         jLabel7.setBackground(Color.WHITE);
         jLabel7.setBorder(BorderFactory.createLineBorder(Color.BLACK, 1));
-        jLabel7.setOpaque(true); // bật opaque để hiển thị background
+        jLabel7.setOpaque(true);
         jLabel8.setText("Chỗ trống");
-        jLabel8.setFont(new Font("Segoe UI", Font.PLAIN, 8));
+        jLabel8.setFont(new Font("Segoe UI", Font.PLAIN, 11));
 
         jLabel9.setText("■");
         jLabel9.setForeground(new Color(255, 100, 100));
@@ -285,19 +324,19 @@ public class Panel_BanVe extends javax.swing.JPanel {
         jLabel10.setFont(new Font("Segoe UI", Font.PLAIN, 11));
 
         jLabel11.setText("■");
-        jLabel11.setForeground(new Color(0, 0, 139)); // xanh lam đậm cho toa giường nằm
+        jLabel11.setForeground(new Color(0, 0, 139));
         jLabel11.setFont(new Font("Arial", Font.BOLD, 20));
         jLabel12.setText("Toa giường nằm");
         jLabel12.setFont(new Font("Segoe UI", Font.PLAIN, 11));
 
         jLabel13.setText("■");
-        jLabel13.setForeground(new Color(255, 215, 0)); // vàng cho toa ngồi cứng
+        jLabel13.setForeground(new Color(255, 215, 0));
         jLabel13.setFont(new Font("Arial", Font.BOLD, 20));
         jLabel14.setText("Toa ngồi cứng");
         jLabel14.setFont(new Font("Segoe UI", Font.PLAIN, 11));
 
         jLabel15.setText("■");
-        jLabel15.setForeground(new Color(144, 238, 144)); // xanh lá nhạt cho toa ngồi mềm
+        jLabel15.setForeground(new Color(144, 238, 144));
         jLabel15.setFont(new Font("Arial", Font.BOLD, 20));
         jLabel16.setText("Toa ngồi mềm");
         jLabel16.setFont(new Font("Segoe UI", Font.PLAIN, 11));
@@ -329,14 +368,6 @@ public class Panel_BanVe extends javax.swing.JPanel {
                 .addComponent(jLabel15)
                 .addGap(5)
                 .addComponent(jLabel16)
-                .addGap(20)
-                .addComponent(jLabel21)
-                .addGap(5)
-                .addComponent(jLabel22)
-                .addGap(20)
-                .addComponent(jLabel23)
-                .addGap(5)
-                .addComponent(jLabel24)
                 .addContainerGap(GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
         );
         jPanel3Layout.setVerticalGroup(
@@ -353,10 +384,6 @@ public class Panel_BanVe extends javax.swing.JPanel {
             .addComponent(jLabel14)
             .addComponent(jLabel15)
             .addComponent(jLabel16)
-            .addComponent(jLabel21)
-            .addComponent(jLabel22)
-            .addComponent(jLabel23)
-            .addComponent(jLabel24)
         );
 
         jPanel4.setBackground(new java.awt.Color(250, 250, 250));
@@ -443,7 +470,6 @@ public class Panel_BanVe extends javax.swing.JPanel {
         jLabel20.setFont(new Font("Segoe UI", Font.BOLD, 14));
 
         jPanel10.setBackground(Color.WHITE);
-        jPanel10.setLayout(new GridLayout(6, 5, 5, 5));
 
         GroupLayout jPanel9Layout = new GroupLayout(jPanel9);
         jPanel9.setLayout(jPanel9Layout);
@@ -546,26 +572,83 @@ public class Panel_BanVe extends javax.swing.JPanel {
     }
 
     private void chuyenSangThanhToan() {
-        if (mainPanel != null) {
-            // Tạo panel Thanh Toán mới
-            ThanhToan thanhToanPanel = new ThanhToan();
-            
-            // Xóa panel hiện tại và thêm panel mới
+        if (selectedSeatIndices.isEmpty()) {
+            JOptionPane.showMessageDialog(this,
+                "Vui lòng chọn ít nhất một ghế trước khi thanh toán!",
+                "Thông báo", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        if (selectedTrainIndex < 0 || selectedCoachIndex < 0) {
+            JOptionPane.showMessageDialog(this,
+                "Vui lòng chọn chuyến tàu và toa trước!",
+                "Thông báo", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        if (mainPanel == null) {
+            JOptionPane.showMessageDialog(this,
+                "Lỗi hệ thống: mainPanel chưa được khởi tạo!",
+                "Lỗi Nghiêm Trọng", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        try {
+            List<LichTrinh> selectedLichTrinhList = jRadioButton1.isSelected() ? lichTrinhDi : lichTrinhVe;
+            LichTrinh lt = selectedLichTrinhList.get(selectedTrainIndex);
+            List<ToaTau> toas = toaDao.getToaByChuyenTau(lt.getMaChuyenTau());
+            ToaTau selectedToa = toas.get(selectedCoachIndex);
+            List<ChoNgoi> chos = choNgoiDao.getByToa(selectedToa.getMaToa());
+
+            String tenGaDi = gaDao.getTenGaByMa(lt.getGaDi());
+            String tenGaDen = gaDao.getTenGaByMa(lt.getGaDen());
+            ChuyenTau ct = chuyenTauDao.getByMa(lt.getMaChuyenTau());
+
+            List<VeTau> danhSachVeTam = new ArrayList<>();
+            for (int seatIdx : selectedSeatIndices) {
+                if (seatIdx < chos.size()) {
+                    ChoNgoi cn = chos.get(seatIdx);
+                    VeTau veTam = new VeTau();
+                    veTam.setMaVe("TEMP_" + System.currentTimeMillis() + "_" + seatIdx);
+                    veTam.setMaLichTrinh(lt.getMaLichTrinh());
+                    veTam.setMaSoCho(cn.getMaChoNgoi());
+                    veTam.setGiaVe(java.math.BigDecimal.valueOf(cn.getGiaChoNgoi()));
+                    veTam.setGiaGiam(java.math.BigDecimal.ZERO);
+                    veTam.setTinhTrangVe("Chưa thanh toán");
+                    veTam.setKhuHoi(jRadioButton2.isSelected());
+                    veTam.setTenHanhKhach(tenGaDi + " → " + tenGaDen + " - " + ct.getTenChuyenTau());
+                    danhSachVeTam.add(veTam);
+                }
+            }
+
+            Map<String, Object> thongTinBoSung = new HashMap<>();
+            thongTinBoSung.put("tenGaDi", tenGaDi);
+            thongTinBoSung.put("tenGaDen", tenGaDen);
+            thongTinBoSung.put("tenChuyenTau", ct.getTenChuyenTau());
+            thongTinBoSung.put("thoiGianKhoiHanh", lt.getThoiGianKhoiHanh());
+            thongTinBoSung.put("thoiGianDen", lt.getThoiGianDuKienDen());
+            thongTinBoSung.put("soToa", selectedToa.getSoToa());
+            thongTinBoSung.put("loaiToa", selectedToa.getLoaiToa());
+
+            // TRUYỀN mainPanel QUA
+            Panel_ThanhToan thanhToanPanel = new Panel_ThanhToan(danhSachVeTam, thongTinBoSung, mainPanel);
+
             mainPanel.removeAll();
             mainPanel.add(thanhToanPanel);
             mainPanel.revalidate();
             mainPanel.repaint();
-            
-            System.out.println("✅ Đã chuyển sang màn hình Thanh Toán!");
-        } else {
+
+            System.out.println("Đã chuyển sang màn hình Thanh Toán với " + danhSachVeTam.size() + " vé!");
+        } catch (Exception e) {
+            e.printStackTrace();
             JOptionPane.showMessageDialog(this,
-                "Lỗi: Chưa thiết lập mainPanel!",
-                "Lỗi",
-                JOptionPane.ERROR_MESSAGE);
+                "Lỗi khi chuyển sang thanh toán: " + e.getMessage(),
+                "Lỗi", JOptionPane.ERROR_MESSAGE);
         }
     }
 
-	private void timKiemChuyenTau() {
+    
+    private void timKiemChuyenTau() {
         String tenGaDi = (String) jComboBox1.getSelectedItem();
         String tenGaDen = (String) jComboBox2.getSelectedItem();
         
@@ -614,41 +697,47 @@ public class Panel_BanVe extends javax.swing.JPanel {
 
     private void populateTrainTable(JTable table, List<LichTrinh> list, String maGaDi, String maGaDen) {
         if (list == null || list.isEmpty()) {
-            table.setModel(new DefaultTableModel(new String[]{"Mã Tàu", "Giờ Đi", "Giờ Đến", "Ga Đi", "Ga Đến", "Chỗ Còn"}, 0));
+            table.setModel(new DefaultTableModel(new String[]{
+                "Mã Tàu", "Giờ Đi", "Giờ Đến", "Ga Đi", "Ga Đến", "Chỗ Còn"
+            }, 0));
             return;
         }
-        
-        DefaultTableModel model = new DefaultTableModel(new String[]{"Mã Tàu", "Giờ Đi", "Giờ Đến", "Ga Đi", "Ga Đến", "Chỗ Còn"}, 0);
+
+        DefaultTableModel model = new DefaultTableModel(new String[]{
+            "Mã Tàu", "Giờ Đi", "Giờ Đến", "Ga Đi", "Ga Đến", "Chỗ Còn"
+        }, 0);
+
         SimpleDateFormat sdf = new SimpleDateFormat("dd/MM HH:mm");
-        
-        Ga tenGaDi = gaDao.getGaByMa(maGaDi);
-        Ga tenGaDen = gaDao.getGaByMa(maGaDen);
-        
+
+        String tenGaDi = gaDao.getTenGaByMa(maGaDi);
+        String tenGaDen = gaDao.getTenGaByMa(maGaDen);
+
         for (LichTrinh lt : list) {
             ChuyenTau ct = chuyenTauDao.getByMa(lt.getMaChuyenTau());
             if (ct != null) {
                 int totalSeats = toaDao.getTotalSeatsByChuyenTau(lt.getMaChuyenTau());
                 int sold = veDao.getSoldByLichTrinh(lt.getMaLichTrinh());
                 int available = totalSeats - sold;
-                
+
                 model.addRow(new Object[]{
                     ct.getTenChuyenTau(),
                     sdf.format(java.sql.Timestamp.valueOf(lt.getThoiGianKhoiHanh())),
                     sdf.format(java.sql.Timestamp.valueOf(lt.getThoiGianDuKienDen())),
                     tenGaDi,
                     tenGaDen,
-                    available
+                    available + " chỗ"
                 });
             }
         }
-        
+
         table.setModel(model);
     }
 
     private void lamMoi() {
         selectedTrainIndex = -1;
         selectedCoachIndex = -1;
-        selectedSeatIndex = -1;
+        selectedSeatIndices.clear(); // ✅ Clear danh sách ghế đã chọn
+        
         jRadioButton1.setSelected(true);
         jLabel18.setVisible(false);
         jScrollPane3.setVisible(false);
@@ -690,10 +779,12 @@ public class Panel_BanVe extends javax.swing.JPanel {
             jPanel5.repaint();
         });
     }
+    
+
 
     private void setupTrainList() {
-    	jTable1.setModel(new DefaultTableModel(new String[]{"Mã Tàu", "Giờ Đi", "Giờ Đến", "Ga Đi", "Ga Đến", "Chỗ Còn"}, 0));
-    	jTable2.setModel(new DefaultTableModel(new String[]{"Mã Tàu", "Giờ Đi", "Giờ Đến", "Ga Đi", "Ga Đến", "Chỗ Còn"}, 0));
+        jTable1.setModel(new DefaultTableModel(new String[]{"Mã Tàu", "Giờ Đi", "Giờ Đến", "Ga Đi", "Ga Đến", "Chỗ Còn"}, 0));
+        jTable2.setModel(new DefaultTableModel(new String[]{"Mã Tàu", "Giờ Đi", "Giờ Đến", "Ga Đi", "Ga Đến", "Chỗ Còn"}, 0));
 
         jTable1.addMouseListener(new MouseAdapter() {
             @Override
@@ -702,7 +793,7 @@ public class Panel_BanVe extends javax.swing.JPanel {
                 if (selectedTrainIndex >= 0 && lichTrinhDi != null) {
                     selectedMaLichTrinhDi = lichTrinhDi.get(selectedTrainIndex).getMaLichTrinh();
                     selectedCoachIndex = -1;
-                    selectedSeatIndex = -1;
+                    selectedSeatIndices.clear(); // ✅ Reset ghế khi chọn tàu mới
                     setupCoachList();
                     setupSeatGrid();
                 }
@@ -716,7 +807,7 @@ public class Panel_BanVe extends javax.swing.JPanel {
                 if (selectedTrainIndex >= 0 && lichTrinhVe != null) {
                     selectedMaLichTrinhVe = lichTrinhVe.get(selectedTrainIndex).getMaLichTrinh();
                     selectedCoachIndex = -1;
-                    selectedSeatIndex = -1;
+                    selectedSeatIndices.clear(); // ✅ Reset ghế khi chọn tàu mới
                     setupCoachList();
                     setupSeatGrid();
                 }
@@ -728,41 +819,49 @@ public class Panel_BanVe extends javax.swing.JPanel {
         jPanel8.removeAll();
         jPanel8.setLayout(new BoxLayout(jPanel8, BoxLayout.Y_AXIS));
 
+        // ✅ Thêm kiểm tra an toàn
         List<LichTrinh> selectedLichTrinhList = jRadioButton1.isSelected() ? lichTrinhDi : lichTrinhVe;
+        if (selectedLichTrinhList == null || selectedLichTrinhList.isEmpty() || selectedTrainIndex < 0) {
+            JLabel msg = new JLabel("⚠️ Không có toa nào để hiển thị");
+            msg.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+            msg.setAlignmentX(Component.CENTER_ALIGNMENT);
+            jPanel8.add(msg);
+            jPanel8.revalidate();
+            jPanel8.repaint();
+            return;
+        }
 
-        if (selectedTrainIndex >= 0 && selectedLichTrinhList != null && toaDao != null) {
-            LichTrinh lt = selectedLichTrinhList.get(selectedTrainIndex);
-            List<ToaTau> toas = toaDao.getToaByChuyenTau(lt.getMaChuyenTau());
+        // ✅ Sau khi qua được kiểm tra -> xử lý như cũ
+        LichTrinh lt = selectedLichTrinhList.get(selectedTrainIndex);
+        List<ToaTau> toas = toaDao.getToaByChuyenTau(lt.getMaChuyenTau());
 
-            if (toas != null && !toas.isEmpty()) {
-                for (int i = 0; i < toas.size(); i++) {
-                    ToaTau toa = toas.get(i);
-                    JButton coachBtn = new JButton("Toa " + toa.getSoToa());
-                    coachBtn.setMaximumSize(new Dimension(160, 60));
-                    coachBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
+        if (toas != null && !toas.isEmpty()) {
+            for (int i = 0; i < toas.size(); i++) {
+                ToaTau toa = toas.get(i);
+                JButton coachBtn = new JButton("Toa " + toa.getSoToa());
+                coachBtn.setMaximumSize(new Dimension(160, 60));
+                coachBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
+                coachBtn.setBackground(getCoachColor(toa.getLoaiToa()));
+                coachBtn.setForeground(Color.WHITE);
+                coachBtn.setFont(new Font("Segoe UI", Font.BOLD, 14));
+                coachBtn.setBorder(BorderFactory.createCompoundBorder(
+                    BorderFactory.createLineBorder(Color.BLACK, 1),
+                    BorderFactory.createEmptyBorder(5, 10, 5, 10)
+                ));
 
-                    // Set màu theo loại toa
-                    coachBtn.setBackground(getCoachColor(toa.getLoaiToa()));
-                    coachBtn.setForeground(Color.WHITE);
-                    coachBtn.setFont(new Font("Segoe UI", Font.BOLD, 14));
+                final int coachIndex = i;
+                coachBtn.addActionListener(e -> {
+                    selectedCoachIndex = coachIndex;
+                    selectedSeatIndices.clear();
+                    setupSeatGrid();
+                });
 
-                    final int coachIndex = i;
-                    coachBtn.addActionListener(e -> {
-                        selectedCoachIndex = coachIndex;
-                        selectedSeatIndex = -1;
-                        setupSeatGrid();
-                    });
-
-                    jPanel8.add(coachBtn);
-                    jPanel8.add(Box.createRigidArea(new Dimension(0, 10)));
-                }
-            } else {
-                JLabel noCoach = new JLabel("Chưa có toa cho chuyến tàu này");
-                noCoach.setAlignmentX(Component.CENTER_ALIGNMENT);
-                jPanel8.add(noCoach);
+                jPanel8.add(coachBtn);
+                jPanel8.add(Box.createRigidArea(new Dimension(0, 10)));
             }
         } else {
-            JLabel noCoach = new JLabel("Vui lòng chọn chuyến tàu");
+            JLabel noCoach = new JLabel("⚠️ Chưa có toa cho chuyến tàu này");
+            noCoach.setFont(new Font("Segoe UI", Font.PLAIN, 12));
             noCoach.setAlignmentX(Component.CENTER_ALIGNMENT);
             jPanel8.add(noCoach);
         }
@@ -771,12 +870,13 @@ public class Panel_BanVe extends javax.swing.JPanel {
         jPanel8.repaint();
     }
 
+
     private void setupSeatGrid() {
         jPanel10.removeAll();
-        jPanel10.setLayout(new GridLayout(6, 5, 5, 5));
 
         List<LichTrinh> selectedLichTrinhList = jRadioButton1.isSelected() ? lichTrinhDi : lichTrinhVe;
 
+        int rows = 6;
         if (selectedTrainIndex >= 0 && selectedCoachIndex >= 0 
                 && selectedLichTrinhList != null && toaDao != null && choNgoiDao != null) {
             LichTrinh lt = selectedLichTrinhList.get(selectedTrainIndex);
@@ -788,10 +888,12 @@ public class Panel_BanVe extends javax.swing.JPanel {
                 Color seatColor = getSeatColor(selectedToa.getLoaiToa());
 
                 int totalSeats = chos != null ? chos.size() : 0;
-                int rows = (int) Math.ceil(totalSeats / 4.0); // 4 ghế / row (2 bên)
+                rows = (int) Math.ceil(totalSeats / 4.0);
+
+                jPanel10.setLayout(new GridLayout(rows, 5, 5, 5));
 
                 for (int row = 0; row < rows; row++) {
-                    for (int col = 0; col < 2; col++) { // 2 ghế bên trái
+                    for (int col = 0; col < 2; col++) {
                         int seatNumber = row * 4 + col;
                         JButton seatBtn = createSeatButton(seatNumber, lt, chos, seatColor);
                         jPanel10.add(seatBtn);
@@ -801,7 +903,7 @@ public class Panel_BanVe extends javax.swing.JPanel {
                     space.setPreferredSize(new Dimension(40, 40));
                     jPanel10.add(space);
 
-                    for (int col = 2; col < 4; col++) { // 2 ghế bên phải
+                    for (int col = 2; col < 4; col++) {
                         int seatNumber = row * 4 + col;
                         JButton seatBtn = createSeatButton(seatNumber, lt, chos, seatColor);
                         jPanel10.add(seatBtn);
@@ -809,14 +911,17 @@ public class Panel_BanVe extends javax.swing.JPanel {
                 }
             }
         } else {
-            // Nếu chưa chọn chuyến hoặc toa -> hiển thị ghế vô hiệu hóa
-            for (int i = 0; i < 6 * 4; i++) {
+            jPanel10.setLayout(new GridLayout(rows, 5, 5, 5));
+            for (int i = 0; i < rows * 4; i++) {
                 JButton seatBtn = new JButton(String.valueOf(i + 1));
                 seatBtn.setPreferredSize(new Dimension(40, 40));
                 seatBtn.setEnabled(false);
+                seatBtn.setBackground(Color.LIGHT_GRAY);
+                seatBtn.setBorder(BorderFactory.createLineBorder(Color.GRAY, 1));
+                seatBtn.setFont(new Font("Segoe UI", Font.BOLD, 12));
                 jPanel10.add(seatBtn);
 
-                if ((i + 1) % 2 == 0) {
+                if ((i + 1) % 2 == 0 && (i + 1) % 4 != 0) {
                     JLabel space = new JLabel();
                     space.setPreferredSize(new Dimension(40, 40));
                     jPanel10.add(space);
@@ -828,31 +933,64 @@ public class Panel_BanVe extends javax.swing.JPanel {
         jPanel10.repaint();
     }
 
-    // ------------------ HÀM HỖ TRỢ ------------------
+    // ✅ HÀM TẠO NÚT GHẾ - CẬP NHẬT ĐỂ HỖ TRỢ CHỌN NHIỀU GHẾ
     private JButton createSeatButton(int seatIndex, LichTrinh lt, List<ChoNgoi> chos, Color seatColor) {
-        JButton seatBtn = new JButton(String.valueOf(seatIndex + 1));
-        seatBtn.setPreferredSize(new Dimension(40, 40));
         boolean isEnabled = seatIndex < chos.size();
         int status = 0;
+        String giaText = "";
+        
         if (isEnabled) {
             ChoNgoi cn = chos.get(seatIndex);
             status = veDao.isChoSold(lt.getMaLichTrinh(), cn.getMaChoNgoi()) ? 1 : 0;
+            
+            // ✅ LẤY GIÁ TỪ DATABASE VÀ ĐỊNH DẠNG
+            double gia = cn.getGiaChoNgoi();
+            if (gia >= 1000000) {
+                giaText = String.format("%.1ftr", gia / 1000000); // VD: 1.2tr
+            } else if (gia >= 1000) {
+                giaText = String.format("%.0fk", gia / 1000); // VD: 150k
+            } else {
+                giaText = String.format("%.0f", gia);
+            }
         }
+        
+        // ✅ TẠO HTML ĐỂ HIỂN THỊ 2 DÒNG: SỐ GHẾ + GIÁ
+        String btnText = "<html><center><b>" + (seatIndex + 1) + "</b><br>" 
+                        + "<small>" + giaText + "</small></center></html>";
+        
+        JButton seatBtn = new JButton(btnText);
+        seatBtn.setPreferredSize(new Dimension(50, 50)); // Tăng size để chứa 2 dòng
+        seatBtn.setFont(new Font("Segoe UI", Font.PLAIN, 10));
+        
         final int index = seatIndex;
+        
+        // ✅ SỰ KIỆN CLICK: CHỌN/BỎ CHỌN GHẾ
         seatBtn.addActionListener(e -> {
-            selectedSeatIndex = index;
-            setupSeatGrid();
+            if (selectedSeatIndices.contains(index)) {
+                // ✅ NẾU ĐÃ CHỌN RỒI -> BỎ CHỌN (NHẤN LẦN 2)
+                selectedSeatIndices.remove(Integer.valueOf(index));
+                System.out.println("❌ Bỏ chọn ghế: " + (index + 1));
+            } else {
+                // ✅ CHƯA CHỌN -> THÊM VÀO DANH SÁCH
+                selectedSeatIndices.add(index);
+                System.out.println("✅ Chọn ghế: " + (index + 1));
+            }
+            setupSeatGrid(); // Refresh lại để cập nhật màu
         });
-        setSeatColor(seatBtn, status, index == selectedSeatIndex, seatColor);
-        seatBtn.setEnabled(isEnabled);
+        
+        // ✅ SET MÀU THEO TRẠNG THÁI
+        boolean isSelected = selectedSeatIndices.contains(index);
+        setSeatColor(seatBtn, status, isSelected, seatColor);
+        seatBtn.setEnabled(isEnabled && status != 1);
+        
         return seatBtn;
     }
 
     private Color getCoachColor(String loaiToa) {
         switch (loaiToa) {
-            case "GN": return new Color(0, 0, 139);   // giường nằm
-            case "GC": return new Color(255, 215, 0); // ngồi cứng
-            case "GM": return new Color(144, 238, 144); // ngồi mềm
+            case "GN": return new Color(0, 0, 139);
+            case "GC": return new Color(255, 215, 0);
+            case "GM": return new Color(144, 238, 144);
             default: return new Color(70, 130, 180);
         }
     }
@@ -868,24 +1006,181 @@ public class Panel_BanVe extends javax.swing.JPanel {
         }
     }
     
+ // ✅ Hàm tìm lịch trình gần nhất trong tương lai
+    private LichTrinh getNearestFutureTrain(List<LichTrinh> lichTrinhList) {
+        if (lichTrinhList == null || lichTrinhList.isEmpty()) return null;
 
-    private void setSeatColor(JButton seatBtn, int status, boolean isSelected, Color seatColor) {
-        if (isSelected) {
-            seatBtn.setBackground(new Color(100, 200, 100));
-            seatBtn.setBorder(BorderFactory.createLineBorder(Color.BLACK, 1)); // viền mỏng cho đang chọn
-        } else if (status == 1) {
-            seatBtn.setBackground(new Color(255, 100, 100));
-            seatBtn.setBorder(BorderFactory.createLineBorder(Color.BLACK, 1)); // viền mỏng cho đầy
-        } else {
-            seatBtn.setBackground(new Color(255, 255, 255)); // trắng cho chỗ trống
-            seatBtn.setBorder(BorderFactory.createLineBorder(Color.BLACK, 2)); // viền đen đậm xung quanh (độ dày 2)
+        long now = System.currentTimeMillis();
+        long minDiff = Long.MAX_VALUE;
+        LichTrinh nearest = null;
+
+        for (LichTrinh lt : lichTrinhList) {
+            long depMillis = java.sql.Timestamp.valueOf(lt.getThoiGianKhoiHanh()).getTime();
+            long diff = depMillis - now;
+            if (diff >= 0 && diff < minDiff) {
+                minDiff = diff;
+                nearest = lt;
+            }
         }
-        seatBtn.setForeground(Color.BLACK); // chữ đen để nổi bật trên nền trắng
-        seatBtn.setEnabled(! (status == 1)); // disable nếu đầy
+        return nearest;
     }
 
-    public void setMainPanel(JPanel mainPanel) {
-        this.mainPanel = mainPanel;
+
+    // hàm tìm kiếm lịch trình gần nhất 
+ // ✅ Tự động tải lịch trình gần nhất khi mở giao diện
+ // ✅ Tự động tải lịch trình gần nhất khi mở giao diện
+    private void loadNearestFutureTrainWhenOpen() {
+        String sql = """
+            SELECT TOP 1 * 
+            FROM LichTrinh
+            WHERE TrangThai = 1 AND ThoiGianKhoiHanh > GETDATE()
+            ORDER BY ThoiGianKhoiHanh ASC
+        """;
+
+        try (Connection conn = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            if (rs.next()) {
+                LichTrinh nearest = new LichTrinh();
+                nearest.setMaLichTrinh(rs.getString("MaLichTrinh"));
+                nearest.setMaChuyenTau(rs.getString("MaChuyenTau"));
+                nearest.setGaDi(rs.getString("GaDi"));
+                nearest.setGaDen(rs.getString("GaDen"));
+                nearest.setThoiGianKhoiHanh(rs.getTimestamp("ThoiGianKhoiHanh").toLocalDateTime());
+                nearest.setThoiGianDuKienDen(rs.getTimestamp("ThoiGianDuKienDen").toLocalDateTime());
+                nearest.setTrangThai(rs.getBoolean("TrangThai"));
+
+                System.out.println("🎯 Chuyến tàu gần nhất: " + nearest.getMaLichTrinh());
+
+                String tenGaDi = gaDao.getTenGaByMa(nearest.getGaDi());
+                String tenGaDen = gaDao.getTenGaByMa(nearest.getGaDen());
+                jComboBox1.setSelectedItem(tenGaDi);
+                jComboBox2.setSelectedItem(tenGaDen);
+                jDateChooser1.setDate(java.sql.Timestamp.valueOf(nearest.getThoiGianKhoiHanh()));
+
+                // ✅ Cập nhật dữ liệu và hiển thị như khi bấm "Tra cứu"
+                lichTrinhDi = new ArrayList<>();
+                lichTrinhDi.add(nearest);
+                selectedTrainIndex = 0;
+                selectedCoachIndex = -1;
+
+                populateTrainTable(jTable1, lichTrinhDi, nearest.getGaDi(), nearest.getGaDen());
+                setupCoachList();
+                setupSeatGrid();
+
+                System.out.println("✅ Hiển thị đầy đủ toa – ghế cho chuyến tàu gần nhất!");
+            } else {
+                System.out.println("⚠️ Không tìm thấy lịch trình nào sắp tới!");
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            JOptionPane.showMessageDialog(this,
+                "Lỗi khi tải lịch trình gần nhất: " + e.getMessage(),
+                "Lỗi", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+
+
+
+ // ✅ Hiển thị danh sách toa trong bảng hoặc danh sách
+    private void populateCoachList(List<ToaTau> toas) {
+        jPanel8.removeAll(); // hoặc nếu bạn có bảng, có thể dùng DefaultTableModel như hướng dẫn trước
+
+        jPanel8.setLayout(new BoxLayout(jPanel8, BoxLayout.Y_AXIS));
+
+        if (toas == null || toas.isEmpty()) {
+            JLabel label = new JLabel("⚠️ Không có toa nào để hiển thị");
+            label.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+            label.setAlignmentX(Component.CENTER_ALIGNMENT);
+            jPanel8.add(label);
+        } else {
+            for (ToaTau toa : toas) {
+                JButton btn = new JButton("Toa " + toa.getSoToa());
+                btn.setBackground(getCoachColor(toa.getLoaiToa()));
+                btn.setForeground(Color.WHITE);
+                btn.setFont(new Font("Segoe UI", Font.BOLD, 13));
+                btn.setMaximumSize(new Dimension(160, 50));
+                btn.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+                btn.addActionListener(e -> {
+                    List<ChoNgoi> choNgoiList = choNgoiDao.getChoNgoiByToa(toa.getMaToa());
+                    populateSeatGrid(choNgoiList);
+                });
+
+                jPanel8.add(btn);
+                jPanel8.add(Box.createRigidArea(new Dimension(0, 8)));
+            }
+        }
+
+        jPanel8.revalidate();
+        jPanel8.repaint();
+    }
+
+
+    // ✅ Hiển thị ghế ngồi trong panel
+    private void populateSeatGrid(List<ChoNgoi> choNgoiList) {
+        jPanel10.removeAll();
+        jPanel10.setLayout(new GridLayout(6, 5, 5, 5));
+
+        if (choNgoiList == null || choNgoiList.isEmpty()) {
+            JLabel msg = new JLabel("⚠️ Không có ghế trong toa này");
+            msg.setFont(new Font("Segoe UI", Font.PLAIN, 12));
+            msg.setHorizontalAlignment(SwingConstants.CENTER);
+            jPanel10.add(msg);
+        } else {
+            for (ChoNgoi cn : choNgoiList) {
+                JButton btn = new JButton(String.valueOf(cn.getSoGhe()));
+                btn.setFont(new Font("Segoe UI", Font.BOLD, 12));
+
+                // ✅ Đặt màu ghế theo trạng thái
+                switch (cn.getTrangThaiCho()) {
+                    case "Đã bán":
+                    case "Đã đặt":
+                        btn.setBackground(Color.RED);
+                        btn.setEnabled(false);
+                        break;
+                    default:
+                        btn.setBackground(Color.WHITE);
+                        break;
+                }
+
+                jPanel10.add(btn);
+            }
+        }
+
+        jPanel10.revalidate();
+        jPanel10.repaint();
+    }
+
+    
+    
+    private void setSeatColor(JButton seatBtn, int status, boolean isSelected, Color seatColor) {
+        if (isSelected) {
+            // ✅ GHẾ ĐANG CHỌN: MÀU XANH LÁ
+            seatBtn.setBackground(new Color(100, 200, 100));
+            seatBtn.setBorder(BorderFactory.createLineBorder(Color.BLACK, 3));
+        } else if (status == 1) {
+            // ✅ GHẾ ĐÃ BÁN: MÀU ĐỎ
+            seatBtn.setBackground(new Color(255, 100, 100));
+            seatBtn.setBorder(BorderFactory.createLineBorder(Color.BLACK, 1));
+        } else {
+            // ✅ GHẾ TRỐNG: MÀU TRẮNG
+            seatBtn.setBackground(Color.WHITE);
+            seatBtn.setBorder(BorderFactory.createLineBorder(Color.BLACK, 2));
+        }
+        seatBtn.setForeground(Color.BLACK);
+    }
+
+//    public void setMainPanel(JPanel mainPanel) {
+//        this.mainPanel = mainPanel;
+//    }
+    
+    // ✅ THÊM: Phương thức lấy danh sách ghế đã chọn để truyền sang Panel_ThanhToan
+    public List<Integer> getSelectedSeats() {
+        return new ArrayList<>(selectedSeatIndices);
     }
     
     private javax.swing.ButtonGroup buttonGroup1;
@@ -938,5 +1233,4 @@ public class Panel_BanVe extends javax.swing.JPanel {
     private javax.swing.JTable jTable2;
     private JDateChooser jDateChooser1;
     private JDateChooser jDateChooser2;
-    
 }

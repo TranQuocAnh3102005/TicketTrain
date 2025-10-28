@@ -1,8 +1,6 @@
 package entity;
 
 import java.time.LocalDateTime;
-import common.LoaiTau;
-import common.LoaiToa;
 
 public class LichTrinh {
     private String maLichTrinh;
@@ -11,23 +9,22 @@ public class LichTrinh {
     private String gaDen;
     private LocalDateTime thoiGianKhoiHanh;
     private LocalDateTime thoiGianDuKienDen;
-    private LoaiTau loaiTau;
-    private LoaiToa loaiToa;
     private boolean trangThai;
 
-    public LichTrinh() {}
+    // Constructor không tham số (cần cho DAO)
+    public LichTrinh() {
+    }
 
+    // Constructor đầy đủ tham số
     public LichTrinh(String maLichTrinh, String maChuyenTau, String gaDi, String gaDen,
                      LocalDateTime thoiGianKhoiHanh, LocalDateTime thoiGianDuKienDen,
-                     LoaiTau loaiTau, LoaiToa loaiToa, boolean trangThai) {
+                     boolean trangThai) {
         this.maLichTrinh = maLichTrinh;
         this.maChuyenTau = maChuyenTau;
         this.gaDi = gaDi;
         this.gaDen = gaDen;
         this.thoiGianKhoiHanh = thoiGianKhoiHanh;
         this.thoiGianDuKienDen = thoiGianDuKienDen;
-        this.loaiTau = loaiTau;
-        this.loaiToa = loaiToa;
         this.trangThai = trangThai;
     }
 
@@ -77,22 +74,6 @@ public class LichTrinh {
 
     public void setThoiGianDuKienDen(LocalDateTime thoiGianDuKienDen) {
         this.thoiGianDuKienDen = thoiGianDuKienDen;
-    }
-
-    public LoaiTau getLoaiTau() {
-        return loaiTau;
-    }
-
-    public void setLoaiTau(LoaiTau loaiTau) {
-        this.loaiTau = loaiTau;
-    }
-
-    public LoaiToa getLoaiToa() {
-        return loaiToa;
-    }
-
-    public void setLoaiToa(LoaiToa loaiToa) {
-        this.loaiToa = loaiToa;
     }
 
     public boolean isTrangThai() {

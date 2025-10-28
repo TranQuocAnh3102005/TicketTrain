@@ -81,6 +81,69 @@ public class Dao_KhuyenMai {
         return false;
     }
 
+    
+    public List<KhuyenMai> getKhuyenMaiConHieuLuc() {
+        List<KhuyenMai> list = new ArrayList<>();
+        String sql = "SELECT * FROM KhuyenMai WHERE trangThaiKM = 1 AND GETDATE() BETWEEN NgayApDung AND NgayHetHan";
+
+        try (Connection con = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                Date ngayApDung = rs.getDate("NgayApDung");
+                Date ngayHetHan = rs.getDate("NgayHetHan");
+
+                KhuyenMai km = new KhuyenMai(
+                        rs.getString("MaKM"),
+                        rs.getString("MoTa"),
+                        rs.getString("LoaiKM"),
+                        ngayApDung != null ? ngayApDung.toLocalDate() : null,
+                        ngayHetHan != null ? ngayHetHan.toLocalDate() : null,
+                        rs.getFloat("MucKM"),
+                        rs.getBoolean("trangThaiKM")
+                );
+                list.add(km);
+            }
+
+        } catch (SQLException e) {
+            System.err.println("❌ Lỗi khi lấy danh sách khuyến mãi còn hiệu lực: " + e.getMessage());
+        }
+        return list;
+    }
+    
+    /**
+     * Tìm thông tin khuyến mãi theo mã
+     */
+    public KhuyenMai getKhuyenMaiByMa(String maKM) {
+        String sql = "SELECT * FROM KhuyenMai WHERE MaKM = ?";
+        try (Connection con = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, maKM);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    Date ngayApDung = rs.getDate("NgayApDung");
+                    Date ngayHetHan = rs.getDate("NgayHetHan");
+
+                    return new KhuyenMai(
+                            rs.getString("MaKM"),
+                            rs.getString("MoTa"),
+                            rs.getString("LoaiKM"),
+                            ngayApDung != null ? ngayApDung.toLocalDate() : null,
+                            ngayHetHan != null ? ngayHetHan.toLocalDate() : null,
+                            rs.getFloat("MucKM"),
+                            rs.getBoolean("trangThaiKM")
+                    );
+                }
+            }
+
+        } catch (SQLException e) {
+            System.err.println("❌ Lỗi khi lấy khuyến mãi theo mã: " + e.getMessage());
+        }
+        return null;
+    }
+    
     // ====================== XÓA ======================
     public boolean delete(String maKM) {
         String sql = "DELETE FROM KhuyenMai WHERE MaKM=?";

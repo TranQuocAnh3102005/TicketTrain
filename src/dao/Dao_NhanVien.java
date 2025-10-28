@@ -13,30 +13,29 @@ public class Dao_NhanVien {
         con = DatabaseConnection.getInstance().getConnection();
     }
 
-    // ============================
-    // LẤY TẤT CẢ NHÂN VIÊN
-    // ============================
+   
     public List<NhanVien> getAllNhanVien() {
         List<NhanVien> danhSachNhanVien = new ArrayList<>();
-        String sql = "SELECT * FROM NhanVien ORDER BY maNhanVien DESC";
+        String sql = "SELECT maNhanVien, hoTen, NgaySinh, NgayVaoLam, SoCCCD, GioiTinh, SoDienThoai, Email, ChucVu, TrangThai FROM NhanVien ORDER BY maNhanVien DESC";
 
         try (Statement stmt = con.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)) {
-
+             ResultSet rs = stmt.executeQuery(sql)) { 
+             
             while (rs.next()) {
                 danhSachNhanVien.add(new NhanVien(
-                        rs.getString("maNhanVien"),
-                        rs.getString("hoTen"),
-                        rs.getDate("ngaySinh"),
-                        rs.getDate("NgayVaoLam"),
-                        rs.getString("SoCCCD"),
-                        rs.getBoolean("GioiTinh"),
-                        rs.getString("SoDienThoai"),
-                        rs.getString("Email"),
-                        rs.getString("ChucVu"),
-                        rs.getString("TrangThai")
+                    rs.getString("maNhanVien"),
+                    rs.getString("hoTen"),
+                    rs.getDate("NgaySinh"),
+                    rs.getDate("NgayVaoLam"),
+                    rs.getString("SoCCCD"),
+                    rs.getBoolean("GioiTinh"),
+                    rs.getString("SoDienThoai"),
+                    rs.getString("Email"),
+                    rs.getString("ChucVu"),
+                    rs.getString("TrangThai")
                 ));
             }
+
         } catch (SQLException e) {
             e.printStackTrace();
         }
@@ -44,59 +43,47 @@ public class Dao_NhanVien {
         return danhSachNhanVien;
     }
 
-    // ============================
-    // THÊM NHÂN VIÊN
-    // ============================
-    public boolean themNhanVien(NhanVien nv) {
-        String sql = "INSERT INTO NhanVien (maNhanVien, hoTen, GioiTinh, NgayVaoLam, NgaySinh, SoDienThoai, Email, SoCCCD, ChucVu, TrangThai) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+
+
+    public boolean themNhanVien(NhanVien nv) throws SQLException { // <--- THÊM throws SQLException
+        String sql = "INSERT INTO NhanVien (maNhanVien, hoTen, NgaySinh, NgayVaoLam, SoCCCD, GioiTinh, SoDienThoai, Email, ChucVu, TrangThai) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
         try (PreparedStatement pstmt = con.prepareStatement(sql)) {
             pstmt.setString(1, nv.getMaNhanVien());
             pstmt.setString(2, nv.getHoTen());
-            pstmt.setBoolean(3, nv.isGioiTinh());
+            pstmt.setDate(3, new java.sql.Date(nv.getNgaySinh().getTime()));
             pstmt.setDate(4, new java.sql.Date(nv.getNgayVaoLam().getTime()));
-            pstmt.setDate(5, new java.sql.Date(nv.getNgaySinh().getTime()));
-            pstmt.setString(6, nv.getSoDienThoai());
-            pstmt.setString(7, nv.getEmail());
-            pstmt.setString(8, nv.getSoCCCD());
+            pstmt.setString(5, nv.getSoCCCD());
+            pstmt.setBoolean(6, nv.isGioiTinh());
+            pstmt.setString(7, nv.getSoDienThoai());
+            pstmt.setString(8, nv.getEmail());
             pstmt.setString(9, nv.getChucVu());
             pstmt.setString(10, nv.getTrangThai());
             return pstmt.executeUpdate() > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return false;
+        } 
     }
 
-    // ============================
-    // SỬA NHÂN VIÊN
-    // ============================
-    public boolean suaNhanVien(NhanVien nv) {
-        String sql = "UPDATE NhanVien SET hoTen = ?, GioiTinh = ?, NgayVaoLam = ?, NgaySinh = ?, SoDienThoai = ?, " +
-                     "Email = ?, SoCCCD = ?, ChucVu = ?, TrangThai = ? WHERE maNhanVien = ?";
+
+    public boolean suaNhanVien(NhanVien nv) throws SQLException { // <--- THÊM throws SQLException
+        String sql = "UPDATE NhanVien SET hoTen = ?, NgaySinh = ?, NgayVaoLam = ?, SoCCCD = ?, GioiTinh = ?, SoDienThoai = ?, Email = ?, ChucVu = ?, TrangThai = ? WHERE maNhanVien = ?";
         try (PreparedStatement pstmt = con.prepareStatement(sql)) {
             pstmt.setString(1, nv.getHoTen());
-            pstmt.setBoolean(2, nv.isGioiTinh());
+            pstmt.setDate(2, new java.sql.Date(nv.getNgaySinh().getTime()));
             pstmt.setDate(3, new java.sql.Date(nv.getNgayVaoLam().getTime()));
-            pstmt.setDate(4, new java.sql.Date(nv.getNgaySinh().getTime()));
-            pstmt.setString(5, nv.getSoDienThoai());
-            pstmt.setString(6, nv.getEmail());
-            pstmt.setString(7, nv.getSoCCCD());
+            pstmt.setString(4, nv.getSoCCCD());
+            pstmt.setBoolean(5, nv.isGioiTinh());
+            pstmt.setString(6, nv.getSoDienThoai());
+            pstmt.setString(7, nv.getEmail());
             pstmt.setString(8, nv.getChucVu());
             pstmt.setString(9, nv.getTrangThai());
             pstmt.setString(10, nv.getMaNhanVien());
             return pstmt.executeUpdate() > 0;
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return false;
+        } 
+        
     }
-
-    // ============================
-    // XÓA NHÂN VIÊN
-    // ============================
+    
     public boolean xoaNhanVien(String maNV) {
         String sqlDeleteTaiKhoan = "DELETE FROM TaiKhoan WHERE maNhanVien = ?";
-        String sqlDeleteHoaDon = "DELETE FROM HoaDon WHERE MaNV = ?";
+        String sqlDeleteHoaDon = "DELETE FROM HoaDon WHERE MaNV = ?"; // Nếu có khóa ngoại
         String sqlDeleteNhanVien = "DELETE FROM NhanVien WHERE maNhanVien = ?";
 
         try {
@@ -106,6 +93,7 @@ public class Dao_NhanVien {
                  PreparedStatement pstmtHD = con.prepareStatement(sqlDeleteHoaDon);
                  PreparedStatement pstmtNV = con.prepareStatement(sqlDeleteNhanVien)) {
 
+           
                 pstmtTK.setString(1, maNV);
                 pstmtTK.executeUpdate();
 
@@ -140,12 +128,10 @@ public class Dao_NhanVien {
         return false;
     }
 
-    // ============================
-    // LỌC NHÂN VIÊN
-    // ============================
+   
     public List<NhanVien> locNhanVien(String maNV, String gioiTinh, String chucVu, String trangThai) {
         List<NhanVien> danhSachNhanVien = new ArrayList<>();
-        StringBuilder sql = new StringBuilder("SELECT * FROM NhanVien WHERE 1=1");
+        StringBuilder sql = new StringBuilder("SELECT maNhanVien, hoTen, NgaySinh, NgayVaoLam, SoCCCD, GioiTinh, SoDienThoai, Email, ChucVu, TrangThai FROM NhanVien WHERE 1=1");
         List<Object> params = new ArrayList<>();
 
         if (maNV != null && !maNV.trim().isEmpty()) {
@@ -175,17 +161,17 @@ public class Dao_NhanVien {
             try (ResultSet rs = pstmt.executeQuery()) {
                 while (rs.next()) {
                     danhSachNhanVien.add(new NhanVien(
-                            rs.getString("maNhanVien"),
-                            rs.getString("hoTen"),
-                            rs.getDate("ngaySinh"),
-                            rs.getDate("NgayVaoLam"),
-                            rs.getString("SoCCCD"),
-                            rs.getBoolean("GioiTinh"),
-                            rs.getString("SoDienThoai"),
-                            rs.getString("Email"),
-                            rs.getString("ChucVu"),
-                            rs.getString("TrangThai")
-                    ));
+                                rs.getString("maNhanVien"),
+                                rs.getString("hoTen"),
+                                rs.getDate("NgaySinh"),
+                                rs.getDate("NgayVaoLam"),
+                                rs.getString("SoCCCD"),
+                                rs.getBoolean("GioiTinh"),
+                                rs.getString("SoDienThoai"),
+                                rs.getString("Email"),
+                                rs.getString("ChucVu"),
+                                rs.getString("TrangThai")
+                            ));
                 }
             }
         } catch (SQLException e) {
@@ -195,9 +181,7 @@ public class Dao_NhanVien {
         return danhSachNhanVien;
     }
 
-    // ============================
-    // TẠO MÃ NHÂN VIÊN MỚI
-    // ============================
+    
     public String taoMaNhanVienMoi() {
         String maNVMoi = "NV001";
         String sql = "SELECT TOP 1 maNhanVien FROM NhanVien ORDER BY maNhanVien DESC";
@@ -213,19 +197,64 @@ public class Dao_NhanVien {
         }
         return maNVMoi;
     }
+    
+   
+    public boolean kiemTraSoDienThoaiTonTai(String sdt, String maNVDangSua) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM NhanVien WHERE SoDienThoai = ? AND maNhanVien <> ?";
+        try (PreparedStatement pstmt = con.prepareStatement(sql)) {
+            pstmt.setString(1, sdt);
+            pstmt.setString(2, maNVDangSua == null ? "" : maNVDangSua); // Loại trừ mã đang sửa
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1) > 0;
+                }
+            }
+        } 
+        return false;
+    }
+    
+   
+    public boolean kiemTraCccdTonTai(String cccd, String maNVDangSua) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM NhanVien WHERE SoCCCD = ? AND maNhanVien <> ?";
+        try (PreparedStatement pstmt = con.prepareStatement(sql)) {
+            pstmt.setString(1, cccd);
+            pstmt.setString(2, maNVDangSua == null ? "" : maNVDangSua); // Loại trừ mã đang sửa
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1) > 0;
+                }
+            }
+        } 
+        return false;
+    }
+    
+    /**
+     * Kiểm tra sự tồn tại của Email (ngoại trừ nhân viên đang sửa)
+     */
+    public boolean kiemTraEmailTonTai(String email, String maNVDangSua) throws SQLException {
+        String sql = "SELECT COUNT(*) FROM NhanVien WHERE Email = ? AND maNhanVien <> ?";
+        try (PreparedStatement pstmt = con.prepareStatement(sql)) {
+            pstmt.setString(1, email);
+            pstmt.setString(2, maNVDangSua == null ? "" : maNVDangSua); // Loại trừ mã đang sửa
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1) > 0;
+                }
+            }
+        } 
+        return false;
+    }
 
-    // ============================
-    // LẤY DANH SÁCH MÃ NHÂN VIÊN
-    // ============================
+ 
     public List<String> layDanhSachMaNhanVien() {
         List<String> danhSach = new ArrayList<>();
-        String sql = "SELECT MaNhanVien FROM NhanVien ORDER BY MaNhanVien";
+        String sql = "SELECT maNhanVien FROM NhanVien ORDER BY maNhanVien";
 
         try (Statement stmt = con.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
 
             while (rs.next()) {
-                danhSach.add(rs.getString("MaNhanVien"));
+                danhSach.add(rs.getString("maNhanVien"));
             }
 
         } catch (SQLException e) {
@@ -236,11 +265,9 @@ public class Dao_NhanVien {
         return danhSach;
     }
 
-    // ============================
-    // KIỂM TRA MÃ NHÂN VIÊN TỒN TẠI
-    // ============================
+  
     public boolean kiemTraMaNhanVienTonTai(String maNhanVien) {
-        String sql = "SELECT COUNT(*) FROM NhanVien WHERE MaNhanVien = ?";
+        String sql = "SELECT COUNT(*) FROM NhanVien WHERE maNhanVien = ?";
         try (PreparedStatement stmt = con.prepareStatement(sql)) {
             stmt.setString(1, maNhanVien);
             try (ResultSet rs = stmt.executeQuery()) {
@@ -254,9 +281,7 @@ public class Dao_NhanVien {
         return false;
     }
 
-    // ============================
-    // LẤY EMAIL THEO MÃ NHÂN VIÊN
-    // ============================
+
     public String getEmailByMaNV(String maNV) {
         String email = null;
         String sql = "SELECT Email FROM NhanVien WHERE maNhanVien = ?";

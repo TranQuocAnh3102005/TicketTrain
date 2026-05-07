@@ -9,8 +9,7 @@ import java.awt.event.ActionListener;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 
-import panel_nhanvien.Panel_BanVe;
-import panel_nhanvien.Panel_TongQuanNhanVien;
+import panel_employee.Panel_QuanLyBanVe;
 
 public class Panel_MainForm extends javax.swing.JPanel {
 

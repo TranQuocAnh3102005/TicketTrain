@@ -5,6 +5,11 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 import connect_database.DatabaseConnection;
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import connect_database.DatabaseConnection;
+import entity.NhanVien;
 
 public class Dao_NhanVien {
     private final Connection con;
@@ -297,4 +302,46 @@ public class Dao_NhanVien {
         }
         return email;
     }
+
+    // Lấy nhân viên theo mã (maNhanVien)
+    public NhanVien getById(String maNV) {
+        if (maNV == null || maNV.isBlank()) {
+            return null;
+        }
+
+        String sql = """
+            SELECT maNhanVien, hoTen, ngaySinh, NgayVaoLam,
+                   SoCCCD, GioiTinh, SoDienThoai, Email,
+                   ChucVu, TrangThai
+            FROM NhanVien
+            WHERE maNhanVien = ?
+        """;
+
+        try (PreparedStatement ps = con.prepareStatement(sql)) {
+            ps.setString(1, maNV);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    NhanVien nv = new NhanVien();
+                    nv.setMaNhanVien(rs.getString("maNhanVien"));
+                    nv.setHoTen(rs.getString("hoTen"));
+                    nv.setNgaySinh(rs.getDate("ngaySinh"));
+                    nv.setNgayVaoLam(rs.getDate("NgayVaoLam"));
+                    nv.setSoCCCD(rs.getString("SoCCCD"));
+                    nv.setGioiTinh(rs.getBoolean("GioiTinh"));
+                    nv.setSoDienThoai(rs.getString("SoDienThoai"));
+                    nv.setEmail(rs.getString("Email"));
+                    nv.setChucVu(rs.getString("ChucVu"));
+                    nv.setTrangThai(rs.getString("TrangThai"));
+                    return nv;
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
+        return null; // không tìm thấy
+    }
+
+
+
 }

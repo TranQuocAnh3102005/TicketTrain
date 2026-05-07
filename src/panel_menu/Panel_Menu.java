@@ -37,15 +37,18 @@ public class Panel_Menu extends javax.swing.JPanel {
     private void initMenu(boolean isQuanLy) {
         if (isQuanLy) {
             listMenu1.addItem(new Menu("1", "Trang Tổng Quan", Menu.MenuType.MENU));
-            listMenu1.addItem(new Menu("2", "Lịch Trình", Menu.MenuType.MENU));
-            listMenu1.addItem(new Menu("3", "Khuyến Mãi", Menu.MenuType.MENU));
-            listMenu1.addItem(new Menu("4", "Nhân Viên", Menu.MenuType.MENU));
-            listMenu1.addItem(new Menu("5", "Tài Khoản", Menu.MenuType.MENU));
+            listMenu1.addItem(new Menu("2", "QL Lịch Trình", Menu.MenuType.MENU));
+            listMenu1.addItem(new Menu("2", "QL Chuyến Tàu", Menu.MenuType.MENU));
+            listMenu1.addItem(new Menu("2", "QL Ga", Menu.MenuType.MENU));
+            listMenu1.addItem(new Menu("2", "QL Tàu", Menu.MenuType.MENU));
+            listMenu1.addItem(new Menu("3", "QL Khuyến Mãi", Menu.MenuType.MENU));
+            listMenu1.addItem(new Menu("4", "QL Nhân Viên", Menu.MenuType.MENU));
+            listMenu1.addItem(new Menu("5", "QL Tài Khoản", Menu.MenuType.MENU));
             listMenu1.addItem(new Menu("6", "Thống Kê", Menu.MenuType.MENU));
             listMenu1.addItem(new Menu("7", "Tra Cứu", Menu.MenuType.MENU));
-            listMenu1.addItem(new Menu("8", "Hỗ Trợ", Menu.MenuType.MENU));
+            listMenu1.addItem(new Menu("8", "Chuyển Sang Bán Vé", Menu.MenuType.MENU));
+            listMenu1.addItem(new Menu("9", "Hỗ Trợ", Menu.MenuType.MENU));
             // Dòng trống
-            listMenu1.addItem(new Menu("", "", Menu.MenuType.EMPTY));
             listMenu1.addItem(new Menu("", "", Menu.MenuType.EMPTY));
             listMenu1.addItem(new Menu("", "", Menu.MenuType.EMPTY));
             // Logout
@@ -59,9 +62,9 @@ public class Panel_Menu extends javax.swing.JPanel {
             listMenu1.addItem(new Menu("6", "Khách Hàng", Menu.MenuType.MENU));
             listMenu1.addItem(new Menu("7", "Thống Kê", Menu.MenuType.MENU));
             listMenu1.addItem(new Menu("8", "Tra Cứu", Menu.MenuType.MENU));
-            listMenu1.addItem(new Menu("9", "Hỗ Trợ", Menu.MenuType.MENU));
+            listMenu1.addItem(new Menu("9", "Chuyển Sang Quản Lý", Menu.MenuType.MENU));
+            listMenu1.addItem(new Menu("10", "Hỗ Trợ", Menu.MenuType.MENU));
             // Dòng trống
-            listMenu1.addItem(new Menu("", "", Menu.MenuType.EMPTY));
             listMenu1.addItem(new Menu("", "", Menu.MenuType.EMPTY));
             // Logout
             listMenu1.addItem(new Menu("10", "Đăng Xuất", Menu.MenuType.MENU));

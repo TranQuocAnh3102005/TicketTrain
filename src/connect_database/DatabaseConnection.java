@@ -40,8 +40,8 @@ public class DatabaseConnection {
         }
 
         String url = "jdbc:sqlserver://localhost:1433;databaseName=TrainTicketSystem;encrypt=false";
-        String user = "Nguyen";
-        String password = "11092020";
+        String user = "sa";
+        String password = "sapassword.1";
        
         connection = DriverManager.getConnection(url, user, password);
     }
@@ -59,15 +59,21 @@ public class DatabaseConnection {
 
     public Connection getConnection() {
         try {
-            if (connection == null || connection.isClosed()) {
-                connect(); // Kết nối lại khi bị null hoặc đóng
+            if (connection == null || connection.isClosed() || !connection.isValid(3)) {
+                connect();
                 System.out.println("🔁 Đã tự động kết nối lại SQL Server!");
             }
         } catch (SQLException e) {
             e.printStackTrace();
+            try {
+                connect();
+            } catch (SQLException ex) {
+                ex.printStackTrace();
+            }
         }
         return connection;
     }
+
 
     public void setConnection(Connection connection) {
         this.connection = connection;

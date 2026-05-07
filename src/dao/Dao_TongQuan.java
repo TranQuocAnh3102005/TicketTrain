@@ -1,5 +1,6 @@
 package dao;
 
+import entity.ChuyenTau;
 import entity.LichTrinh;
 import connect_database.DatabaseConnection;
 
@@ -11,17 +12,13 @@ import java.util.*;
 
 public class Dao_TongQuan {
 
-    private final Connection con;
-
-    public Dao_TongQuan() {
-        this.con = DatabaseConnection.getInstance().getConnection();
-    }
-
     /** LẤY DOANH THU HÔM NAY */
     public double getDailyRevenue() {
         String sql = "SELECT SUM(TongTien) as total FROM HoaDon WHERE NgayLapHoaDon = CAST(GETDATE() AS DATE)";
-        try (Statement stmt = con.createStatement();
+        try (Connection con = DatabaseConnection.getInstance().getConnection();
+             Statement stmt = con.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
+
             if (rs.next()) {
                 return rs.getBigDecimal("total") != null ? rs.getBigDecimal("total").doubleValue() : 0.0;
             }
@@ -37,8 +34,10 @@ public class Dao_TongQuan {
                      "FROM ChiTietHoaDon cthd " +
                      "JOIN HoaDon hd ON cthd.MaHD = hd.MaHD " +
                      "WHERE hd.NgayLapHoaDon = CAST(GETDATE() AS DATE)";
-        try (Statement stmt = con.createStatement();
+        try (Connection con = DatabaseConnection.getInstance().getConnection();
+             Statement stmt = con.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
+
             if (rs.next()) {
                 return rs.getInt("count");
             }
@@ -53,8 +52,10 @@ public class Dao_TongQuan {
         String sql = "SELECT SUM(TongTien) as total FROM HoaDon " +
                      "WHERE MONTH(NgayLapHoaDon) = MONTH(GETDATE()) " +
                      "AND YEAR(NgayLapHoaDon) = YEAR(GETDATE())";
-        try (Statement stmt = con.createStatement();
+        try (Connection con = DatabaseConnection.getInstance().getConnection();
+             Statement stmt = con.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
+
             if (rs.next()) {
                 return rs.getBigDecimal("total") != null ? rs.getBigDecimal("total").doubleValue() : 0.0;
             }
@@ -64,49 +65,57 @@ public class Dao_TongQuan {
         return 0.0;
     }
 
-    /** LẤY DANH SÁCH THÔNG BÁO */
-    public List<String> getRecentNotifications(int limit) {
-        List<String> notifications = new ArrayList<>();
-        notifications.add("• Tính năng thông báo đang được phát triển.");
-        return notifications;
-    }
 
-    /** LẤY LỊCH TRÌNH SẮP TỚI */
- // LẤY LỊCH TRÌNH SẮP TỚI
     public List<LichTrinh> getUpcomingSchedules(int limit) {
         List<LichTrinh> schedules = new ArrayList<>();
         
-        // ⚠️ TOP ? không dùng được trong PreparedStatement với SQL Server
-        String sql = "SELECT TOP " + limit + " * FROM LichTrinh " +
-                     "WHERE ThoiGianKhoiHanh >= GETDATE() AND TrangThai = 1 " +
-                     "ORDER BY ThoiGianKhoiHanh";
+        // SQL join 3 bảng: LichTrinh, ChuyenTau, Ga (2 lần)
+        String sql = """
+            SELECT TOP (?) 
+                lt.MaLichTrinh, lt.ThoiGianKhoiHanh, lt.ThoiGianDuKienDen, lt.TrangThai,
+                ct.MaChuyenTau,
+                gaDi.TenGa AS TenGaDi,
+                gaDen.TenGa AS TenGaDen
+            FROM LichTrinh lt
+            JOIN ChuyenTau ct ON lt.MaChuyenTau = ct.MaChuyenTau
+            JOIN Ga gaDi ON ct.GaDi = gaDi.MaGa
+            JOIN Ga gaDen ON ct.GaDen = gaDen.MaGa
+            WHERE CAST(lt.ThoiGianKhoiHanh AS DATE) >= CAST(GETDATE() AS DATE)
+            ORDER BY lt.ThoiGianKhoiHanh ASC
+        """;
 
-        try (Statement stmt = con.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)) {
+        try (Connection con = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
 
-            while (rs.next()) {
-                LichTrinh lt = new LichTrinh();
-                lt.setMaLichTrinh(rs.getString("MaLichTrinh"));
-                lt.setMaChuyenTau(rs.getString("MaChuyenTau"));
-                lt.setGaDi(rs.getString("GaDi"));
-                lt.setGaDen(rs.getString("GaDen"));
-                lt.setThoiGianKhoiHanh(rs.getTimestamp("ThoiGianKhoiHanh").toLocalDateTime());
-                lt.setThoiGianDuKienDen(rs.getTimestamp("ThoiGianDuKienDen").toLocalDateTime());
+            ps.setInt(1, limit);
 
-               
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    LichTrinh lt = new LichTrinh();
+                    lt.setMaLichTrinh(rs.getString("MaLichTrinh"));
+                    lt.setThoiGianKhoiHanh(rs.getTimestamp("ThoiGianKhoiHanh"));
+                    lt.setThoiGianDuKienDen(rs.getTimestamp("ThoiGianDuKienDen"));
+                    lt.setTrangThai(rs.getBoolean("TrangThai"));
 
-                lt.setTrangThai(rs.getBoolean("TrangThai"));
+                    ChuyenTau ct = new ChuyenTau();
+                    ct.setMaChuyenTau(rs.getString("MaChuyenTau"));
+                    
+                    // Gán tên ga lấy từ SQL vào ChuyenTau (giả sử setter nhận String)
+                    ct.setGaDi(rs.getString("TenGaDi")); 
+                    ct.setGaDen(rs.getString("TenGaDen"));
 
-                schedules.add(lt);
+                    // Gán ChuyenTau vào LichTrinh
+                    lt.setChuyenTau(ct); 
+                    // ------------------------------------------
+
+                    schedules.add(lt);
+                }
             }
-
         } catch (SQLException e) {
             e.printStackTrace();
         }
-        
         return schedules;
     }
-
 
     /** LẤY DOANH THU THEO TUẦN */
     public double[] getWeeklyRevenue(int weekOffset) {
@@ -122,7 +131,9 @@ public class Dao_TongQuan {
                      "WHERE NgayLapHoaDon BETWEEN ? AND ? " +
                      "GROUP BY DATEPART(weekday, NgayLapHoaDon)";
 
-        try (PreparedStatement stmt = con.prepareStatement(sql)) {
+        try (Connection con = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement stmt = con.prepareStatement(sql)) {
+
             stmt.setDate(1, java.sql.Date.valueOf(startOfWeek));
             stmt.setDate(2, java.sql.Date.valueOf(endOfWeek));
 

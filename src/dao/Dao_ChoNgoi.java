@@ -35,6 +35,40 @@ public class Dao_ChoNgoi {
         return conn;
     }
 
+    public ChoNgoi getByMaCho(String maCho) {
+        String sql = """
+            SELECT MaChoNgoi, Tang, Khoang, Toa, SoGhe,
+                   MaLoaiToa, TrangThaiCho, GiaChoNgoi
+            FROM ChoNgoi
+            WHERE MaChoNgoi = ?
+            """;
+
+        try (Connection conn = DatabaseConnection.getInstance().getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(1, maCho);
+            ResultSet rs = ps.executeQuery();
+
+            if (rs.next()) {
+                return new ChoNgoi(
+                    rs.getString("MaChoNgoi"),
+                    rs.getInt("Tang"),
+                    rs.getInt("Khoang"),
+                    rs.getString("Toa"),
+                    rs.getInt("SoGhe"),
+                    rs.getString("MaLoaiToa"),   // ✔ thay LoaiChoNgoi → MaLoaiToa
+                    rs.getString("TrangThaiCho"),  // ✔ đúng DB
+                    rs.getDouble("GiaChoNgoi")         // ✔ đúng DB
+                );
+            }
+
+        } catch (Exception e) {
+            System.err.println("Lỗi getByMaCho: " + e.getMessage());
+        }
+        return null;
+    }
+
+
     
     public String getTrangThaiCho(String maChoNgoi) {
         String sql = "SELECT TrangThaiCho FROM ChoNgoi WHERE MaChoNgoi = ?";
@@ -159,6 +193,34 @@ public class Dao_ChoNgoi {
         }
         return false;
     }
+    
+    public ChoNgoi getByMa(String maChoNgoi) {
+        String sql = "SELECT * FROM ChoNgoi WHERE MaChoNgoi = ?";
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(1, maChoNgoi);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    ChoNgoi cn = new ChoNgoi();
+                    cn.setMaChoNgoi(rs.getString("MaChoNgoi"));
+                    cn.setTang(rs.getInt("Tang"));
+                    cn.setKhoang(rs.getInt("Khoang"));
+                    cn.setToa(rs.getString("Toa"));
+                    cn.setSoGhe(rs.getInt("SoGhe"));
+                    cn.setLoaiChoNgoi(rs.getString("LoaiChoNgoi"));
+                    cn.setTrangThaiCho(rs.getString("TrangThaiCho"));
+                    cn.setGiaChoNgoi(rs.getDouble("GiaChoNgoi"));
+                    return cn;
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("❌ Lỗi Dao_ChoNgoi.getByMa: " + e.getMessage());
+            e.printStackTrace();
+        }
+        return null;
+    }
+
 
 
     

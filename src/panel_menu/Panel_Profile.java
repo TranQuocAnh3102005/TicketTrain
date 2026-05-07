@@ -24,7 +24,7 @@ public class Panel_Profile extends JPanel {
 
         pic.setForeground(new Color(245, 245, 245));
         pic.setBorderSize(2);
-        pic.setIcon(new ImageIcon(getClass().getResource("/icon/profile.jpg")));
+        pic.setIcon(new ImageIcon(getClass().getResource("/icon/profile.png")));
 
         lblName.setFont(new Font("Segoe UI", Font.BOLD, 16));
         lblName.setForeground(Color.WHITE);

@@ -64,15 +64,18 @@ public class KhuyenMai {
     public String getLoaiKM() { return loaiKM; }
 
     public void setLoaiKM(String loaiKM) {
+        // ✅ Theo DB của bạn: LoaiKM chính là "Người lớn", "Trẻ em", "Sinh viên",...
+        // => KHÔNG validate theo "cố định/sự kiện" nữa, giữ đúng dữ liệu DB.
+
         if (loaiKM == null || loaiKM.trim().isEmpty()) {
+            // nếu null thì vẫn fallback
             this.loaiKM = "Khuyến mãi cố định";
-        } else if (!loaiKM.equals("Khuyến mãi cố định") && !loaiKM.equals("Khuyến mãi theo sự kiện")) {
-            System.err.println("⚠ Loại khuyến mãi không hợp lệ, gán mặc định 'Khuyến mãi cố định'");
-            this.loaiKM = "Khuyến mãi cố định";
-        } else {
-            this.loaiKM = loaiKM;
+            return;
         }
+
+        this.loaiKM = loaiKM.trim();
     }
+
 
     public LocalDate getNgayApDung() { return ngayApDung; }
 

@@ -1,33 +1,14 @@
 package dao;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Statement;
-import java.sql.Timestamp;
+import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
-import common.LoaiTau;
-import common.LoaiToa;
 import connect_database.DatabaseConnection;
 import entity.LichTrinh;
 
 public class Dao_LichTrinh {
-	private Dao_GaTau gaDAO = new Dao_GaTau();
 
-	private Connection connection;
-
-	public Dao_LichTrinh(Connection connection) {
-	    this.connection = connection;
-	}
-
-    public Dao_LichTrinh() {
-        // Không giữ kết nối cố định
-    }
-
-    // Lấy connection mỗi lần dùng
     private Connection getConnection() throws SQLException {
         Connection conn = DatabaseConnection.getInstance().getConnection();
         if (conn == null || conn.isClosed()) {
@@ -36,154 +17,293 @@ public class Dao_LichTrinh {
         }
         return conn;
     }
-    // lấy hiển thị lịch trình gần nhất của hào
-    public List<LichTrinh> getAllLichTrinh() {
+
+    // =====================
+    //  MAP ENTITY
+    // =====================
+    private LichTrinh map(ResultSet rs) throws SQLException {
+        return new LichTrinh(
+                rs.getString("MaLichTrinh"),
+                rs.getString("maChuyenTau"),
+                rs.getString("maTau"),
+                rs.getTimestamp("ThoiGianKhoiHanh"),
+                rs.getTimestamp("ThoiGianDuKienDen"),
+                rs.getBoolean("TrangThai")
+        );
+    }
+    
+ // =====================
+ // UPDATE: lịch đã kết thúc => đã chạy (TrangThai = 0)
+ // =====================
+ public void updateTrangThaiDaChay() {
+
+     String sql = """
+         UPDATE LichTrinh
+         SET TrangThai = 0
+         WHERE TrangThai = 1
+           AND ThoiGianDuKienDen < GETDATE()
+     """;
+
+     try (Connection conn = getConnection();
+          PreparedStatement ps = conn.prepareStatement(sql)) {
+
+         ps.executeUpdate();
+
+     } catch (SQLException e) {
+         System.err.println("❌ Lỗi updateTrangThaiDaChay: " + e.getMessage());
+         e.printStackTrace();
+     }
+ }
+
+
+    // =====================
+    //  LẤY TẤT CẢ LỊCH TRÌNH
+    // =====================
+    public List<LichTrinh> getAll() {
         List<LichTrinh> list = new ArrayList<>();
-        try {
-            String sql = "SELECT * FROM LichTrinh";
-            Connection con = DatabaseConnection.getInstance().getConnection();
-            PreparedStatement ps = con.prepareStatement(sql);
-            ResultSet rs = ps.executeQuery();
+        String sql = "SELECT * FROM LichTrinh ORDER BY ThoiGianKhoiHanh DESC";
+
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
             while (rs.next()) {
-                LichTrinh lt = new LichTrinh();
-                lt.setMaLichTrinh(rs.getString("MaLichTrinh"));
-                lt.setMaChuyenTau(rs.getString("MaChuyenTau"));
-                lt.setGaDi(rs.getString("GaDi"));
-                lt.setGaDen(rs.getString("GaDen"));
-                lt.setThoiGianKhoiHanh(rs.getTimestamp("ThoiGianKhoiHanh").toLocalDateTime());
-                lt.setThoiGianDuKienDen(rs.getTimestamp("ThoiGianDuKienDen").toLocalDateTime());
-
-                // ✅ BỔ SUNG DÒNG NÀY
-                lt.setTrangThai(rs.getBoolean("TrangThai"));
-
-                list.add(lt);
+                list.add(map(rs));
             }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+    
+    public List<LichTrinh> get20LT() {
+	    List<LichTrinh> list = new ArrayList<>();
+
+	    String sql = """
+	        SELECT TOP 20 *
+	        FROM LichTrinh
+	        WHERE ThoiGianKhoiHanh >= CAST(GETDATE() AS DATE)
+	        ORDER BY ThoiGianKhoiHanh ASC
+	    """;
+
+	    try (Connection conn = getConnection();
+	         PreparedStatement ps = conn.prepareStatement(sql);
+	         ResultSet rs = ps.executeQuery()) {
+
+	        while (rs.next()) {
+	            list.add(map(rs));
+	        }
+
+	    } catch (Exception e) {
+	        System.err.println("❌ Lỗi getAll (20 lịch trình mới nhất): " + e.getMessage());
+	        e.printStackTrace();
+	    }
+
+	    return list;
+	}
+    
+    public List<LichTrinh> getLTToday() {
+	    List<LichTrinh> list = new ArrayList<>();
+
+	    String sql = """
+	        SELECT *
+				FROM LichTrinh
+				WHERE CAST(ThoiGianKhoiHanh AS DATE) = CAST(GETDATE() AS DATE)
+				ORDER BY ThoiGianKhoiHanh ASC
+
+	    """;
+
+	    try (Connection conn = getConnection();
+	         PreparedStatement ps = conn.prepareStatement(sql);
+	         ResultSet rs = ps.executeQuery()) {
+
+	        while (rs.next()) {
+	            list.add(map(rs));
+	        }
+
+	    } catch (Exception e) {
+	        System.err.println("❌ Lỗi getAll (20 lịch trình mới nhất): " + e.getMessage());
+	        e.printStackTrace();
+	    }
+
+	    return list;
+	}
+
+    public String[] getGaDiGaDenByMaLichTrinh(String maLichTrinh) {
+
+        String sql = """
+            SELECT 
+                gdi.TenGa  AS GaDi,
+                gden.TenGa AS GaDen
+            FROM LichTrinh lt
+            JOIN ChuyenTau ct ON lt.maChuyenTau = ct.maChuyenTau
+            JOIN Ga gdi  ON ct.gaDi  = gdi.MaGa
+            JOIN Ga gden ON ct.gaDen = gden.MaGa
+            WHERE lt.MaLichTrinh = ?
+        """;
+
+        try (Connection con = connect_database.DatabaseConnection
+                                .getInstance()
+                                .getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, maLichTrinh);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return new String[] {
+                        rs.getString("GaDi"),
+                        rs.getString("GaDen")
+                    };
+                }
+            }
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        // fallback an toàn
+        return new String[] { "", "" };
+    }
+
+    
+    /**
+     * Lấy danh sách TẤT CẢ mã tàu đang hoạt động
+     */
+    public List<String> getAllMaTauDangHoatDong() {
+        List<String> danhSachMaTau = new ArrayList<>();
+
+        String sql = """
+            SELECT maTau
+            FROM Tau
+            WHERE trangThai = 1
+            ORDER BY maTau
+        """;
+
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                danhSachMaTau.add(rs.getString("maTau"));
+            }
+
+        } catch (Exception e) {
+            System.err.println("❌ Lỗi getAllMaTauDangHoatDong: " + e.getMessage());
+            e.printStackTrace();
+        }
+
+        return danhSachMaTau;
+    }
+
+    // =====================
+    // LẤY LỊCH TRÌNH THEO GA (JOIN CHUYẾN TÀU)
+    // =====================
+    public List<LichTrinh> getLichTrinhTheoGa(String maGaDi, String maGaDen) {
+
+        List<LichTrinh> list = new ArrayList<>();
+        String sql = """
+            SELECT lt.*
+            FROM LichTrinh lt
+            JOIN ChuyenTau ct ON lt.maChuyenTau = ct.maChuyenTau
+            WHERE ct.gaDi = ? AND ct.gaDen = ? AND lt.TrangThai = 1
+            ORDER BY lt.ThoiGianKhoiHanh ASC
+        """;
+
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(1, maGaDi);
+            ps.setString(2, maGaDen);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(map(rs));
+                }
+            }
+
         } catch (Exception e) {
             e.printStackTrace();
         }
         return list;
     }
 
-
-    // ============================
-    // 🔹 LẤY TẤT CẢ LỊCH TRÌNH
-    // ============================
-    public List<LichTrinh> getAll() {
+    // =====================
+    // LẤY LỊCH TRÌNH THEO GA + NGÀY
+    // =====================
+    public List<LichTrinh> getLichTrinhByGaAndNgay(String maGaDi, String maGaDen, java.util.Date ngay) {
         List<LichTrinh> list = new ArrayList<>();
-        String sql = "SELECT * FROM LichTrinh";
+        String sql = """
+            SELECT lt.*
+            FROM LichTrinh lt
+            JOIN ChuyenTau ct ON lt.maChuyenTau = ct.maChuyenTau
+            WHERE ct.gaDi = ? AND ct.gaDen = ? 
+              AND CONVERT(DATE, lt.ThoiGianKhoiHanh) = ?
+              AND lt.TrangThai = 1
+            ORDER BY lt.ThoiGianKhoiHanh
+            """;
 
         try (Connection conn = getConnection();
-             Statement stmt = conn.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)) {
-
-            while (rs.next()) {
-                LichTrinh lt = new LichTrinh(
-                        rs.getString("MaLichTrinh"),
-                        rs.getString("maChuyenTau"),   // ✅ đúng chữ thường
-                        rs.getString("gaDi"),
-                        rs.getString("gaDen"),
-                        rs.getTimestamp("ThoiGianKhoiHanh").toLocalDateTime(),
-                        rs.getTimestamp("ThoiGianDuKienDen").toLocalDateTime(),
-                        rs.getBoolean("TrangThai")
-                );
-                list.add(lt);
-            }
-        } catch (SQLException e) {
-            System.err.println("❌ Lỗi getAll: " + e.getMessage());
-            e.printStackTrace();
-        }
-
-        return list;
-    }
-    
-    public List<LichTrinh> getLichTrinhTheoGa(String tenGaDi, String tenGaDen) {
-        String maGaDi = gaDAO.getMaGaTheoTen(tenGaDi);
-        String maGaDen = gaDAO.getMaGaTheoTen(tenGaDen);
-
-        String sql = """
-            SELECT * FROM LichTrinh
-            WHERE gaDi = ? AND gaDen = ? AND TrangThai = 1
-            ORDER BY ThoiGianKhoiHanh ASC
-        """;
-
-        List<LichTrinh> list = new ArrayList<>();
-        try (Connection conn = DatabaseConnection.getInstance().getConnection(); // ✅ sửa chỗ này
              PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            java.sql.Date sqlNgay = new java.sql.Date(ngay.getTime());
+
             ps.setString(1, maGaDi);
             ps.setString(2, maGaDen);
+            ps.setDate(3, sqlNgay);
+
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
-                    list.add(mapResultToLichTrinh(rs)); // ✅ sẽ tạo hàm mapResultToLichTrinh ở dưới
+                    list.add(map(rs));
                 }
             }
+
         } catch (SQLException e) {
-            e.printStackTrace();
+            System.err.println("❌ Lỗi getLichTrinhByGaAndNgay: " + e.getMessage());
         }
+
         return list;
     }
 
-    
-    /**
-     * ✅ Lấy danh sách các chuyến tàu cùng ngày và cùng tuyến (Ga đi / Ga đến)
-     * @param maLichTrinh hiện tại
-     * @return List<LichTrinh> khác nhưng cùng ngày
-     */
+    // =====================
+    // LẤY LỊCH TRÌNH CÙNG NGÀY CÙNG TUYẾN
+    // =====================
     public List<LichTrinh> getLichTrinhCungNgayCungTuyen(String maLichTrinh) {
         List<LichTrinh> list = new ArrayList<>();
+
         String sql = """
             SELECT lt2.*
             FROM LichTrinh lt1
-            JOIN LichTrinh lt2 
-                ON lt1.GaDi = lt2.GaDi AND lt1.GaDen = lt2.GaDen
+            JOIN LichTrinh lt2 ON lt1.maChuyenTau = lt2.maChuyenTau
             WHERE lt1.MaLichTrinh = ?
               AND CAST(lt2.ThoiGianKhoiHanh AS DATE) = CAST(lt1.ThoiGianKhoiHanh AS DATE)
             ORDER BY lt2.ThoiGianKhoiHanh
         """;
 
-        try {
-            Connection c = DatabaseConnection.getInstance().getConnection();
-            try (PreparedStatement ps = c.prepareStatement(sql)) {
-                ps.setString(1, maLichTrinh);
-                try (ResultSet rs = ps.executeQuery()) {
-                    while (rs.next()) {
-                        list.add(new LichTrinh(
-                            rs.getString("MaLichTrinh"),
-                            rs.getString("MaChuyenTau"),
-                            rs.getString("GaDi"),
-                            rs.getString("GaDen"),
-                            rs.getTimestamp("ThoiGianKhoiHanh").toLocalDateTime(),
-                            rs.getTimestamp("ThoiGianDuKienDen").toLocalDateTime(),
-                            rs.getBoolean("TrangThai")
-                        ));
-                    }
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+
+            ps.setString(1, maLichTrinh);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(map(rs));
                 }
             }
-        } catch (SQLException e) {
-            System.err.println("❌ Lỗi Dao_LichTrinh.getLichTrinhCungNgayCungTuyen: " + e.getMessage());
+
+        } catch (Exception e) {
+            e.printStackTrace();
         }
+
         return list;
     }
 
-    
-    private LichTrinh mapResultToLichTrinh(ResultSet rs) throws SQLException {
-        LichTrinh lt = new LichTrinh();
-        lt.setMaLichTrinh(rs.getString("MaLichTrinh"));
-        lt.setMaChuyenTau(rs.getString("maChuyenTau"));
-        lt.setGaDi(rs.getString("gaDi"));
-        lt.setGaDen(rs.getString("gaDen"));
-        lt.setThoiGianKhoiHanh(rs.getTimestamp("ThoiGianKhoiHanh").toLocalDateTime());
-        lt.setThoiGianDuKienDen(rs.getTimestamp("ThoiGianDuKienDen").toLocalDateTime());
-        lt.setTrangThai(rs.getBoolean("TrangThai"));
-        return lt;
-    }
-
-
-
-
-    // ============================
-    // 🔹 LẤY LỊCH TRÌNH THEO MÃ
-    // ============================
+    // =====================
+    // LẤY THEO ID
+    // =====================
     public LichTrinh getById(String maLichTrinh) {
+
         String sql = "SELECT * FROM LichTrinh WHERE MaLichTrinh = ?";
 
         try (Connection conn = getConnection();
@@ -192,81 +312,76 @@ public class Dao_LichTrinh {
             ps.setString(1, maLichTrinh);
 
             try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                	return new LichTrinh(
-                		    rs.getString("MaLichTrinh"),
-                		    rs.getString("maChuyenTau"),
-                		    rs.getString("gaDi"),
-                		    rs.getString("gaDen"),
-                		    rs.getTimestamp("ThoiGianKhoiHanh").toLocalDateTime(),
-                		    rs.getTimestamp("ThoiGianDuKienDen").toLocalDateTime(),
-                		    rs.getBoolean("TrangThai")
-                		);
-
-                }
+                if (rs.next()) return map(rs);
             }
-        } catch (SQLException e) {
-            System.err.println("❌ Lỗi getById: " + e.getMessage());
+
+        } catch (Exception e) {
             e.printStackTrace();
         }
         return null;
     }
 
-    // ============================
-    // 🔹 THÊM MỚI LỊCH TRÌNH
-    // ============================
+    // =====================
+    // INSERT
+    // =====================
     public boolean insert(LichTrinh lt) {
-        String sql = "INSERT INTO LichTrinh (MaLichTrinh, maChuyenTau, gaDi, gaDen, ThoiGianKhoiHanh, ThoiGianDuKienDen, TrangThai) "
-                   + "VALUES (?, ?, ?, ?, ?, ?, ?)";
+        String sql = """
+            INSERT INTO LichTrinh (MaLichTrinh, maChuyenTau, maTau, ThoiGianKhoiHanh,
+                                   ThoiGianDuKienDen, TrangThai)
+            VALUES (?,?,?,?,?,?)
+        """;
 
         try (Connection conn = getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setString(1, lt.getMaLichTrinh());
             ps.setString(2, lt.getMaChuyenTau());
-            ps.setString(3, lt.getGaDi());
-            ps.setString(4, lt.getGaDen());
-            ps.setTimestamp(5, Timestamp.valueOf(lt.getThoiGianKhoiHanh()));
-            ps.setTimestamp(6, Timestamp.valueOf(lt.getThoiGianDuKienDen()));
-            ps.setBoolean(7, lt.isTrangThai());
+            ps.setString(3, lt.getMaTau());
+            ps.setTimestamp(4, lt.getThoiGianKhoiHanh());
+            ps.setTimestamp(5, lt.getThoiGianDuKienDen());
+            ps.setBoolean(6, lt.isTrangThai());
 
             return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            System.err.println("❌ Lỗi insert: " + e.getMessage());
+
+        } catch (Exception e) {
             e.printStackTrace();
         }
         return false;
     }
 
-    // ============================
-    // 🔹 CẬP NHẬT LỊCH TRÌNH
-    // ============================
+    // =====================
+    // UPDATE
+    // =====================
     public boolean update(LichTrinh lt) {
-        String sql = "UPDATE LichTrinh SET maChuyenTau=?, gaDi=?, gaDen=?, ThoiGianKhoiHanh=?, ThoiGianDuKienDen=?, TrangThai=? WHERE MaLichTrinh=?";
+        String sql = """
+            UPDATE LichTrinh
+            SET maChuyenTau=?, maTau=?, ThoiGianKhoiHanh=?, ThoiGianDuKienDen=?, TrangThai=?
+            WHERE MaLichTrinh=?
+        """;
 
         try (Connection conn = getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
 
             ps.setString(1, lt.getMaChuyenTau());
-            ps.setString(2, lt.getGaDi());
-            ps.setString(3, lt.getGaDen());
-            ps.setTimestamp(4, Timestamp.valueOf(lt.getThoiGianKhoiHanh()));
-            ps.setTimestamp(5, Timestamp.valueOf(lt.getThoiGianDuKienDen()));
-            ps.setBoolean(6, lt.isTrangThai());
-            ps.setString(7, lt.getMaLichTrinh());
+            ps.setString(2, lt.getMaTau());
+            ps.setTimestamp(3, lt.getThoiGianKhoiHanh());
+            ps.setTimestamp(4, lt.getThoiGianDuKienDen());
+            ps.setBoolean(5, lt.isTrangThai());
+            ps.setString(6, lt.getMaLichTrinh());
 
             return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            System.err.println("❌ Lỗi update: " + e.getMessage());
+
+        } catch (Exception e) {
             e.printStackTrace();
         }
         return false;
     }
 
-    // ============================
-    // 🔹 XÓA LỊCH TRÌNH
-    // ============================
+    // =====================
+    // DELETE
+    // =====================
     public boolean delete(String maLichTrinh) {
+
         String sql = "DELETE FROM LichTrinh WHERE MaLichTrinh=?";
 
         try (Connection conn = getConnection();
@@ -274,66 +389,191 @@ public class Dao_LichTrinh {
 
             ps.setString(1, maLichTrinh);
             return ps.executeUpdate() > 0;
-        } catch (SQLException e) {
-            System.err.println("❌ Lỗi delete: " + e.getMessage());
+
+        } catch (Exception e) {
             e.printStackTrace();
         }
         return false;
     }
 
-    // ============================
-    // 🔹 TÌM THEO GA & NGÀY
-    // ============================
-    public List<LichTrinh> getLichTrinhByGaAndNgay(String maGaDi, String maGaDen, java.util.Date ngay) {
-        List<LichTrinh> list = new ArrayList<>();
-        String sql = "SELECT * FROM LichTrinh WHERE gaDi = ? AND gaDen = ? AND CONVERT(DATE, ThoiGianKhoiHanh) = ? AND TrangThai = 1";
+    // =====================
+    // LẤY DANH SÁCH MÃ TÀU CHƯA CÓ LỊCH TRÌNH
+    // =====================
+    public List<String> getMaTauChuaCoLichTrinh() {
+        List<String> danhSachMaTau = new ArrayList<>();
+
+        String sql = """
+            SELECT t.maTau
+            FROM Tau t
+            WHERE t.trangThai = 1
+              AND t.maTau NOT IN (
+                  SELECT DISTINCT maTau 
+                  FROM LichTrinh
+              )
+            ORDER BY t.maTau
+        """;
 
         try (Connection conn = getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
 
-            java.sql.Date sqlNgay = new java.sql.Date(ngay.getTime());
-            ps.setString(1, maGaDi);
-            ps.setString(2, maGaDen);
-            ps.setDate(3, sqlNgay);
-
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    LichTrinh lt = new LichTrinh();
-                    lt.setMaLichTrinh(rs.getString("MaLichTrinh"));
-                    lt.setMaChuyenTau(rs.getString("maChuyenTau"));
-                    lt.setGaDi(rs.getString("gaDi"));
-                    lt.setGaDen(rs.getString("gaDen"));
-                    lt.setThoiGianKhoiHanh(rs.getTimestamp("ThoiGianKhoiHanh").toLocalDateTime());
-                    lt.setThoiGianDuKienDen(rs.getTimestamp("ThoiGianDuKienDen").toLocalDateTime());
-                    lt.setTrangThai(rs.getBoolean("TrangThai"));
-                    list.add(lt);
-                }
+            while (rs.next()) {
+                danhSachMaTau.add(rs.getString("maTau"));
             }
-        } catch (SQLException e) {
-            System.err.println("❌ Lỗi getLichTrinhByGaAndNgay: " + e.getMessage());
+
+        } catch (Exception e) {
+            System.err.println("❌ Lỗi getMaTauChuaCoLichTrinh: " + e.getMessage());
             e.printStackTrace();
         }
-        return list;
+
+        return danhSachMaTau;
     }
 
-    // ============================
-    // 🔹 HÀM PHỤ ENUM (NẾU CẦN)
-    // ============================
-    private LoaiTau parseLoaiTau(String value) {
-        if (value == null) return null;
-        try {
-            return LoaiTau.valueOf(value.trim().toUpperCase());
-        } catch (IllegalArgumentException e) {
-            return null;
+    // =====================
+    // LẤY TẤT CẢ MÃ CHUYẾN TÀU ĐANG HOẠT ĐỘNG
+    // =====================
+    public List<String> getAllMaChuyenTauDangHoatDong() {
+        List<String> danhSachMaTau = new ArrayList<>();
+
+        String sql = """
+            SELECT DISTINCT maChuyenTau
+            FROM ChuyenTau
+            WHERE trangThai = 1
+            ORDER BY maChuyenTau
+        """;
+
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                danhSachMaTau.add(rs.getString("maChuyenTau"));
+            }
+
+        } catch (Exception e) {
+            System.err.println("❌ Lỗi getAllMaChuyenTauDangHoatDong: " + e.getMessage());
+            e.printStackTrace();
         }
+
+        return danhSachMaTau;
+    }
+    
+    public boolean isTauBiTrungLich(
+            String maTau,
+            String maGaDi,
+            Timestamp tgKH,
+            Timestamp tgDen
+    ) {
+        String sql = """
+            SELECT COUNT(*) 
+            FROM LichTrinh lt
+            JOIN ChuyenTau ct ON lt.MaChuyenTau = ct.MaChuyenTau
+            WHERE lt.MaTau = ?
+              AND ct.GaDi = ?
+              AND lt.TrangThai = 1
+              AND (
+                    (? BETWEEN lt.ThoiGianKhoiHanh AND lt.ThoiGianDuKienDen)
+                 OR (? BETWEEN lt.ThoiGianKhoiHanh AND lt.ThoiGianDuKienDen)
+              )
+        """;
+
+        try (Connection con = getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, maTau);
+            ps.setString(2, maGaDi);
+            ps.setTimestamp(3, tgKH);
+            ps.setTimestamp(4, tgDen);
+
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                return rs.getInt(1) > 0;
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+    public boolean isTauTrungChuyenTauCungThoiDiem(
+            String maTau,
+            String maChuyenTau,
+            Timestamp thoiGianKhoiHanh
+    ) {
+        String sql = """
+            SELECT COUNT(*)
+            FROM LichTrinh
+            WHERE MaTau = ?
+              AND MaChuyenTau = ?
+              AND ThoiGianKhoiHanh = ?
+              AND TrangThai = 1
+        """;
+
+        try (Connection con = getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, maTau);
+            ps.setString(2, maChuyenTau);
+            ps.setTimestamp(3, thoiGianKhoiHanh);
+
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                return rs.getInt(1) > 0;
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+    
+ // ✅ CHECK: 1 tàu KHÔNG được chạy 2 lịch trình cùng thời điểm (bất kể chuyến)
+    public boolean isTauBiTrungThoiDiem(String maTau, Timestamp tgKH) {
+        String sql = """
+            SELECT COUNT(*)
+            FROM LichTrinh
+            WHERE maTau = ?
+            AND thoiGianKhoiHanh = ?
+        """;
+
+        try (Connection con = getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, maTau);
+            ps.setTimestamp(2, tgKH);
+
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                return rs.getInt(1) > 0;
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return false;
+    }
+    public boolean isTauBiTrungThoiDiemExclude(String maTau, Timestamp tgKH, String maLT) {
+        String sql = """
+            SELECT COUNT(*)
+            FROM LichTrinh
+            WHERE maTau = ?
+            AND thoiGianKhoiHanh = ?
+            AND maLichTrinh <> ?
+        """;
+
+        try (Connection con = getConnection();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, maTau);
+            ps.setTimestamp(2, tgKH);
+            ps.setString(3, maLT);
+
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                return rs.getInt(1) > 0;
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        return false;
     }
 
-    private LoaiToa parseLoaiToa(String value) {
-        if (value == null) return null;
-        try {
-            return LoaiToa.valueOf(value.trim().toUpperCase());
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
-    }
+
 }

@@ -3,6 +3,8 @@ package dao;
 import connect_database.DatabaseConnection;
 
 import java.sql.*;
+import java.util.ArrayList;
+import java.util.List;
 
 public class Dao_LoaiToa {
     // ❌ XÓA: private Connection connection;
@@ -52,4 +54,25 @@ public class Dao_LoaiToa {
         }
         return ten;
     }
+    
+    public List<String> getAllMaLoaiToa() {
+        List<String> list = new ArrayList();
+        String sql = "SELECT MaLoaiToa FROM LoaiToa";
+
+        try (Connection conn = getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+
+            while (rs.next()) {
+                list.add(rs.getString("MaLoaiToa"));
+            }
+
+        } catch (SQLException e) {
+            System.err.println("❌ Lỗi getAllMaLoaiToa: " + e.getMessage());
+            e.printStackTrace();
+        }
+
+        return list;
+    }
+
 }

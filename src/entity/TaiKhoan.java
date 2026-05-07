@@ -11,7 +11,7 @@ public class TaiKhoan {
     private common.Role role;
     private boolean status;
     private LocalDate createdDate;
-
+    private String maNhanVien;
     // Liên kết 1-1 với NhanVien
     private NhanVien nhanVien;
 
@@ -97,6 +97,15 @@ public class TaiKhoan {
 	public void setCreatedDate(LocalDate createdDate) {
 		this.createdDate = createdDate;
 	}
+
+	public String getMaNhanVien() {
+		return maNhanVien;
+	}
+
+	public void setMaNhanVien(String maNhanVien) {
+		this.maNhanVien = maNhanVien;
+	}
+	
 
     // Các getter/setter khác giữ nguyên
     

@@ -30,6 +30,38 @@ public class Dao_HoaDon {
         return con;
     }
 
+    // ============================================
+    //     TỰ SINH MÃ HÓA ĐƠN THEO NGÀY
+    // ============================================
+
+    public String generateMaHD() {
+        String prefix = "HD" + new SimpleDateFormat("yyyyMMdd").format(new java.util.Date());
+        String sql = "SELECT TOP 1 maHD FROM HoaDon WHERE maHD LIKE ? ORDER BY maHD DESC";
+
+        try {
+            Connection c = ensureOpen();
+            try (PreparedStatement ps = c.prepareStatement(sql)) {
+                ps.setString(1, prefix + "%");
+                ResultSet rs = ps.executeQuery();
+
+                if (rs.next()) {
+                    String lastMa = rs.getString("maHD");
+                    int lastNumber = Integer.parseInt(lastMa.substring(prefix.length()));
+                    lastNumber++;
+                    return prefix + String.format("%04d", lastNumber);
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+
+        return prefix + "0001";
+    }
+
+    // ============================================
+    //                THÊM HÓA ĐƠN
+    // ============================================
+
     public boolean addHoaDon(HoaDon hoaDon) {
         String sql = """
                 INSERT INTO HoaDon (MaHD, MaNV, MaKH, NgayLapHoaDon, MaKM, TongTien, TongGiamGia)
@@ -49,38 +81,203 @@ public class Dao_HoaDon {
             return false;
         }
     }
+
+    // ============================================
+    //        LẤY SỐ THỨ TỰ TRONG NGÀY
+    // ============================================
+
     public int getNextMaHDSequence() {
         String sql = "SELECT COUNT(*) AS count FROM HoaDon WHERE MaHD LIKE ?";
+
         try (PreparedStatement ps = ensureOpen().prepareStatement(sql)) {
             String prefix = "HD" + new SimpleDateFormat("yyyyMMdd").format(new java.util.Date()) + "%";
             ps.setString(1, prefix);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return rs.getInt("count") + 1;
-                }
+
+            ResultSet rs = ps.executeQuery();
+            if (rs.next()) {
+                return rs.getInt("count") + 1;
             }
+
         } catch (SQLException e) {
             System.err.println("❌ Lỗi khi lấy số thứ tự tiếp theo cho MaHD: " + e.getMessage());
         }
-        return 1; // Mặc định trả về 1 nếu không có bản ghi hoặc có lỗi
+
+        return 1;
     }
-    
-    /**
-     * Lấy toàn bộ hóa đơn.
-     */
+
+    // ============================================
+    //             LẤY TẤT CẢ HÓA ĐƠN
+    // ============================================
+
     public List<HoaDon> getAll() {
         List<HoaDon> list = new ArrayList<>();
         String sql = "SELECT MaHD, MaNV, MaKH, NgayLapHoaDon, MaKM, TongTien, TongGiamGia FROM dbo.HoaDon";
+
         try {
             Connection c = ensureOpen();
             try (PreparedStatement ps = c.prepareStatement(sql);
                  ResultSet rs = ps.executeQuery()) {
 
                 while (rs.next()) {
-                    Date d = rs.getDate("NgayLapHoaDon");
-                    LocalDate ngayLap = (d != null ? d.toLocalDate() : null);
+                    LocalDate ngayLap = rs.getDate("NgayLapHoaDon").toLocalDate();
 
-                    HoaDon hd = new HoaDon(
+                    list.add(new HoaDon(
+                            rs.getString("MaHD"),
+                            rs.getString("MaNV"),
+                            rs.getString("MaKH"),
+                            ngayLap,
+                            rs.getString("MaKM"),
+                            rs.getBigDecimal("TongTien"),
+                            rs.getBigDecimal("TongGiamGia")
+                    ));
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("❌ Lỗi Dao_HoaDon.getAll(): " + e.getMessage());
+        }
+
+        return list;
+    }
+
+    // ============================================
+    //       LỌC HÓA ĐƠN THEO NGÀY
+    // ============================================
+
+    public List<HoaDon> findByDateRange(LocalDate tuNgay, LocalDate denNgay) {
+        List<HoaDon> list = new ArrayList<>();
+        String sql = """
+                SELECT MaHD, MaNV, MaKH, NgayLapHoaDon, MaKM, TongTien, TongGiamGia
+                FROM HoaDon WHERE NgayLapHoaDon BETWEEN ? AND ? 
+                ORDER BY NgayLapHoaDon
+                """;
+
+        try {
+            Connection c = ensureOpen();
+            try (PreparedStatement ps = c.prepareStatement(sql)) {
+
+                ps.setDate(1, Date.valueOf(tuNgay));
+                ps.setDate(2, Date.valueOf(denNgay));
+
+                ResultSet rs = ps.executeQuery();
+                while (rs.next()) {
+                    LocalDate ngayLap = rs.getDate("NgayLapHoaDon").toLocalDate();
+
+                    list.add(new HoaDon(
+                            rs.getString("MaHD"),
+                            rs.getString("MaNV"),
+                            rs.getString("MaKH"),
+                            ngayLap,
+                            rs.getString("MaKM"),
+                            rs.getBigDecimal("TongTien"),
+                            rs.getBigDecimal("TongGiamGia")
+                    ));
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("❌ Lỗi Dao_HoaDon.findByDateRange(): " + e.getMessage());
+        }
+
+        return list;
+    }
+
+    // ============================================
+    //       TÌM HÓA ĐƠN THEO MÃ VÉ
+    // ============================================
+ // ============================================
+//  TÌM KIẾM THEO MÃ HÓA ĐƠN HOẶC CCCD
+//============================================
+
+public List<HoaDon> search(String keyword) {
+List<HoaDon> list = new ArrayList<>();
+
+String sql = """
+      SELECT h.MaHD, h.MaNV, h.MaKH, h.NgayLapHoaDon, h.MaKM,
+             h.TongTien, h.TongGiamGia
+      FROM HoaDon h
+      JOIN KhachHang k ON h.MaKH = k.MaKH
+      WHERE h.MaHD LIKE ? OR k.SoCCCD LIKE ?
+      ORDER BY h.NgayLapHoaDon DESC
+      """;
+
+try (PreparedStatement ps = ensureOpen().prepareStatement(sql)) {
+
+  ps.setString(1, "%" + keyword + "%");
+  ps.setString(2, "%" + keyword + "%");
+
+  ResultSet rs = ps.executeQuery();
+
+  while (rs.next()) {
+      list.add(new HoaDon(
+              rs.getString("MaHD"),
+              rs.getString("MaNV"),
+              rs.getString("MaKH"),
+              rs.getDate("NgayLapHoaDon").toLocalDate(),
+              rs.getString("MaKM"),
+              rs.getBigDecimal("TongTien"),
+              rs.getBigDecimal("TongGiamGia")
+      ));
+  }
+
+} catch (Exception e) {
+  System.err.println("❌ Lỗi Dao_HoaDon.search(): " + e.getMessage());
+}
+
+return list;
+}
+//============================================
+//LẤY 1 HÓA ĐƠN THEO MÃ
+//============================================
+
+public HoaDon getByMa(String maHD) {
+
+String sql = """
+ SELECT MaHD, MaNV, MaKH, NgayLapHoaDon, MaKM, TongTien, TongGiamGia
+ FROM HoaDon
+ WHERE MaHD = ?
+ """;
+
+try (PreparedStatement ps = ensureOpen().prepareStatement(sql)) {
+
+ps.setString(1, maHD);
+ResultSet rs = ps.executeQuery();
+
+if (rs.next()) {
+ return new HoaDon(
+         rs.getString("MaHD"),
+         rs.getString("MaNV"),
+         rs.getString("MaKH"),
+         rs.getDate("NgayLapHoaDon").toLocalDate(),
+         rs.getString("MaKM"),
+         rs.getBigDecimal("TongTien"),
+         rs.getBigDecimal("TongGiamGia")
+ );
+}
+
+} catch (Exception e) {
+System.err.println("❌ Lỗi Dao_HoaDon.getByMa(): " + e.getMessage());
+}
+
+return null;
+}
+
+    public HoaDon findByVeTau(String maVe) {
+        String sql = """
+                SELECT h.MaHD, h.MaNV, h.MaKH, h.NgayLapHoaDon, h.MaKM, h.TongTien, h.TongGiamGia
+                FROM HoaDon h JOIN ChiTietHoaDon c ON h.MaHD = c.MaHD
+                WHERE c.MaVe = ?
+                """;
+
+        try {
+            Connection c = ensureOpen();
+            try (PreparedStatement ps = c.prepareStatement(sql)) {
+
+                ps.setString(1, maVe);
+                ResultSet rs = ps.executeQuery();
+
+                if (rs.next()) {
+                    LocalDate ngayLap = rs.getDate("NgayLapHoaDon").toLocalDate();
+
+                    return new HoaDon(
                             rs.getString("MaHD"),
                             rs.getString("MaNV"),
                             rs.getString("MaKH"),
@@ -89,90 +286,12 @@ public class Dao_HoaDon {
                             rs.getBigDecimal("TongTien"),
                             rs.getBigDecimal("TongGiamGia")
                     );
-
-                    list.add(hd);
                 }
             }
         } catch (SQLException e) {
-            System.err.println("❌ Lỗi khi truy vấn HoaDonDAO.getAll(): " + e.getMessage());
+            System.err.println("❌ Lỗi Dao_HoaDon.findByVeTau(): " + e.getMessage());
         }
-        return list;
-    }
 
-    /**
-     * Lọc hóa đơn theo khoảng ngày.
-     */
-    public List<HoaDon> findByDateRange(LocalDate tuNgay, LocalDate denNgay) {
-        List<HoaDon> list = new ArrayList<>();
-        String sql = """
-                SELECT MaHD, MaNV, MaKH, NgayLapHoaDon, MaKM, TongTien, TongGiamGia
-                FROM dbo.HoaDon
-                WHERE NgayLapHoaDon BETWEEN ? AND ?
-                ORDER BY NgayLapHoaDon
-                """;
-        try {
-            Connection c = ensureOpen();
-            try (PreparedStatement ps = c.prepareStatement(sql)) {
-                ps.setDate(1, Date.valueOf(tuNgay));
-                ps.setDate(2, Date.valueOf(denNgay));
-                try (ResultSet rs = ps.executeQuery()) {
-                    while (rs.next()) {
-                        Date d = rs.getDate("NgayLapHoaDon");
-                        LocalDate ngayLap = (d != null ? d.toLocalDate() : null);
-
-                        HoaDon hd = new HoaDon(
-                                rs.getString("MaHD"),
-                                rs.getString("MaNV"),
-                                rs.getString("MaKH"),
-                                ngayLap,
-                                rs.getString("MaKM"),
-                                rs.getBigDecimal("TongTien"),
-                                rs.getBigDecimal("TongGiamGia")
-                        );
-                        list.add(hd);
-                    }
-                }
-            }
-        } catch (SQLException e) {
-            System.err.println("❌ Lỗi khi truy vấn HoaDonDAO.findByDateRange(): " + e.getMessage());
-        }
-        return list;
-    }
-
-    /**
-     * Tìm hóa đơn theo mã vé tàu.
-     */
-    public HoaDon findByVeTau(String maVe) {
-        String sql = """
-                SELECT h.MaHD, h.MaNV, h.MaKH, h.NgayLapHoaDon, h.MaKM, h.TongTien, h.TongGiamGia
-                FROM dbo.HoaDon h
-                JOIN dbo.ChiTietHoaDon c ON h.MaHD = c.MaHD
-                WHERE c.MaVe = ?
-                """;
-        try {
-            Connection c = ensureOpen();
-            try (PreparedStatement ps = c.prepareStatement(sql)) {
-                ps.setString(1, maVe);
-                try (ResultSet rs = ps.executeQuery()) {
-                    if (rs.next()) {
-                        Date d = rs.getDate("NgayLapHoaDon");
-                        LocalDate ngayLap = (d != null ? d.toLocalDate() : null);
-
-                        return new HoaDon(
-                                rs.getString("MaHD"),
-                                rs.getString("MaNV"),
-                                rs.getString("MaKH"),
-                                ngayLap,
-                                rs.getString("MaKM"),
-                                rs.getBigDecimal("TongTien"),
-                                rs.getBigDecimal("TongGiamGia")
-                        );
-                    }
-                }
-            }
-        } catch (SQLException e) {
-            System.err.println("❌ Lỗi khi truy vấn HoaDonDAO.findByVeTau(): " + e.getMessage());
-        }
         return null;
     }
 }

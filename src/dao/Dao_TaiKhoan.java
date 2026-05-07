@@ -55,27 +55,41 @@ public class Dao_TaiKhoan {
         }
         return danhSach;
     }
-
+    
     public boolean themTaiKhoan(TaiKhoan tk) {
-        String sql = "INSERT INTO TaiKhoan (userID, userName, email, password, role, status, createdDate, maNhanVien) VALUES (?, ?, ?, ?, ?, ?, ?, ?)";
-        try (PreparedStatement stmt = con.prepareStatement(sql)) {
-            stmt.setInt(1, tk.getUserID());
-            stmt.setString(2, tk.getUserName());
-            stmt.setString(3, tk.getEmail());
-            stmt.setString(4, tk.getPassword());
-            stmt.setString(5, tk.getRole() != null ? tk.getRole().name() : null);
-            stmt.setBoolean(6, tk.isStatus());
-            stmt.setDate(7, Date.valueOf(tk.getCreatedDate()));
-            // Giả sử tk có getter maNhanVien nếu muốn lưu
-            stmt.setString(8, tk.getNhanVien() != null ? tk.getNhanVien().getMaNhanVien() : null);
+        String sql = "INSERT INTO TaiKhoan (userName, email, password, role, status, createdDate, maNhanVien) "
+                   + "VALUES (?, ?, ?, ?, ?, ?, ?)";
 
+        try (PreparedStatement stmt = con.prepareStatement(sql)) {
+
+            stmt.setString(1, tk.getUserName());
+            stmt.setString(2, tk.getEmail());
+            stmt.setString(3, tk.getPassword());
+            String role = (tk.getRole() != null) ? tk.getRole().name() : "NHANVIEN";
+            stmt.setString(4, role);
+            stmt.setBoolean(5, tk.isStatus());
+
+            // ✅ createdDate: null -> hôm nay
+            java.time.LocalDate created = tk.getCreatedDate();
+            if (created == null) {
+                created = java.time.LocalDate.now();
+            }
+            stmt.setDate(6, java.sql.Date.valueOf(created));
+
+            String maNV = (tk.getNhanVien() != null) ? tk.getNhanVien().getMaNhanVien() : null;
+            stmt.setString(7, maNV);
 
             return stmt.executeUpdate() > 0;
+
         } catch (SQLException e) {
             e.printStackTrace();
             return false;
         }
     }
+
+
+    
+    
     public List<TaiKhoan> timTheoNgayTao(LocalDate ngay) {
         List<TaiKhoan> danhSach = new ArrayList<>();
         String sql = "SELECT * FROM TaiKhoan WHERE createdDate = ?";
@@ -193,21 +207,25 @@ public List<TaiKhoan> timKiem(String tuKhoa) {
         String userName = rs.getString("userName");
         String email = rs.getString("email");
         String password = rs.getString("password");
+
         common.Role role = null;
         String roleStr = rs.getString("role");
         if (roleStr != null) {
             role = common.Role.valueOf(roleStr);
         }
-        boolean status = rs.getBoolean("status");
-        LocalDate createdDate = rs.getDate("createdDate").toLocalDate();
 
-        // Lấy maNhanVien từ CSDL
+        boolean status = rs.getBoolean("status");
+
+        // ✅ Sửa đoạn này:
+        Date sqlDate = rs.getDate("createdDate");
+        LocalDate createdDate = (sqlDate != null) ? sqlDate.toLocalDate() : LocalDate.now();
+
+        // Lấy maNhanVien
         String maNV = rs.getString("maNhanVien");
         NhanVien nv = null;
         if (maNV != null) {
             nv = new NhanVien();
             nv.setMaNhanVien(maNV);
-            // Nếu muốn, có thể query thêm để lấy đầy đủ thông tin NhanVien
         }
 
         TaiKhoan tk = new TaiKhoan();
@@ -222,5 +240,6 @@ public List<TaiKhoan> timKiem(String tuKhoa) {
 
         return tk;
     }
+
 
 }

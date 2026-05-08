@@ -3,7 +3,6 @@
   <component name="ProjectModuleManager">
     <modules>
       <module fileurl="file://$PROJECT_DIR$/.metadata/.plugins/org.eclipse.egit.core/.org.eclipse.egit.core.cmp/.org.eclipse.egit.core.cmp.iml" filepath="$PROJECT_DIR$/.metadata/.plugins/org.eclipse.egit.core/.org.eclipse.egit.core.cmp/.org.eclipse.egit.core.cmp.iml" />
-      <module fileurl="file://$PROJECT_DIR$/Final_Nhom2_TrainTicketSystem.iml" filepath="$PROJECT_DIR$/Final_Nhom2_TrainTicketSystem.iml" />
     </modules>
   </component>
 </project>

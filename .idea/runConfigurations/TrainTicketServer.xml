@@ -1,0 +1,14 @@
+<component name="ProjectRunConfigurationManager">
+  <configuration default="false" name="TrainTicketServer" type="SpringBootApplicationConfigurationType" factoryName="Spring Boot">
+    <module name="train-ticket-backend" />
+    <option name="SPRING_BOOT_MAIN_CLASS" value="com.trainticket.TrainTicketServerApplication" />
+    <option name="VM_PARAMETERS" value="-DJAVA_TOOL_OPTIONS=--add-opens=jdk.compiler/com.sun.tools.javac.code=ALL-UNNAMED" />
+    <option name="PROGRAM_PARAMETERS" value="" />
+    <option name="WORKING_DIRECTORY" value="$MODULE_WORKING_DIR$" />
+    <option name="ALTERNATIVE_JRE_PATH_ENABLED" value="true" />
+    <option name="ALTERNATIVE_JRE_PATH" value="/opt/homebrew/Cellar/openjdk@21/21.0.10/libexec/openjdk.jdk/Contents/Home" />
+    <method v="2">
+      <option name="Make" enabled="true" />
+    </method>
+  </configuration>
+</component>

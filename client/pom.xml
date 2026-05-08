@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>com.trainticket</groupId>
+        <artifactId>train-ticket-parent</artifactId>
+        <version>1.0.0</version>
+        <relativePath>../pom.xml</relativePath>
+    </parent>
+
+    <artifactId>train-ticket-client</artifactId>
+    <name>Train Ticket System - Client</name>
+
+    <properties>
+        <lib.dir>${project.basedir}/library</lib.dir>
+        <!--
+            Pin ALL four Jackson artifacts at 2.15.4.
+            Spring Boot 3.2.5 BOM also uses jackson-bom.version=2.15.4.
+            Mixing versions (e.g. databind 2.17.x + core 2.15.x) causes:
+              NoSuchMethodError: BufferRecycler.releaseToPool()
+        -->
+        <jackson.version>2.15.4</jackson.version>
+    </properties>
+
+    <dependencies>
+
+        <!-- ══ Jackson — ALL FOUR artifacts at the SAME version ══ -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-core</artifactId>
+            <version>${jackson.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-annotations</artifactId>
+            <version>${jackson.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>${jackson.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>com.fasterxml.jackson.datatype</groupId>
+            <artifactId>jackson-datatype-jsr310</artifactId>
+            <version>${jackson.version}</version>
+        </dependency>
+
+        <!--
+            ══ Local UI JARs (system scope) ══
+            Only JARs whose packages are actually imported in client source:
+              com.toedter.calendar.*     → jcalendar
+              net.miginfocom.swing.*     → miglayout-core + miglayout-swing
+              org.jdesktop.animation.*  → TimingFramework
+              org.jfree.chart.*         → jfreechart + jcommon (required by jfreechart)
+
+            IMPORTANT: exec:java (URLClassLoader) does NOT load system-scope deps
+            automatically. exec:exec with <classpath/> uses the compile classpath
+            which DOES include system-scope deps. Use: mvn exec:exec -pl client
+        -->
+        <dependency>
+            <groupId>local</groupId>
+            <artifactId>jcalendar</artifactId>
+            <version>1.4</version>
+            <scope>system</scope>
+            <systemPath>${lib.dir}/jcalendar-1.4.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>local</groupId>
+            <artifactId>miglayout-core</artifactId>
+            <version>4.2</version>
+            <scope>system</scope>
+            <systemPath>${lib.dir}/miglayout-core-4.2.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>local</groupId>
+            <artifactId>miglayout-swing</artifactId>
+            <version>4.2</version>
+            <scope>system</scope>
+            <systemPath>${lib.dir}/miglayout-swing-4.2.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>local</groupId>
+            <artifactId>TimingFramework</artifactId>
+            <version>0.55</version>
+            <scope>system</scope>
+            <systemPath>${lib.dir}/TimingFramework-0.55.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>local</groupId>
+            <artifactId>jfreechart</artifactId>
+            <version>1.5.3</version>
+            <scope>system</scope>
+            <systemPath>${lib.dir}/jfreechart-1.5.3.jar</systemPath>
+        </dependency>
+        <dependency>
+            <groupId>local</groupId>
+            <artifactId>jcommon</artifactId>
+            <version>1.0.24</version>
+            <scope>system</scope>
+            <systemPath>${lib.dir}/jcommon-1.0.24.jar</systemPath>
+        </dependency>
+
+    </dependencies>
+
+    <build>
+        <plugins>
+
+            <!-- Compiler: inherits settings from parent pluginManagement -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+            </plugin>
+
+            <!--
+                Run client from source:
+                    mvn compile exec:exec -pl client
+                    (or: mvn exec:exec -pl client  if already compiled)
+
+                exec:exec launches a separate JVM using the compile classpath.
+                The compile classpath includes system-scope JARs (unlike the
+                runtime classpath used by exec:java which excludes them).
+
+                The <classpath/> argument is replaced by exec-maven-plugin with
+                the full compile classpath string (all deps + system scope JARs).
+            -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.2.0</version>
+                <configuration>
+                    <executable>java</executable>
+                    <workingDirectory>${project.basedir}</workingDirectory>
+                    <arguments>
+                        <argument>-classpath</argument>
+                        <classpath/>
+                        <argument>main.Main</argument>
+                    </arguments>
+                </configuration>
+            </plugin>
+
+            <!-- Skip JAR assembly — client is run from source, not packaged JAR -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-assembly-plugin</artifactId>
+                <version>3.6.0</version>
+                <configuration>
+                    <skipAssembly>true</skipAssembly>
+                </configuration>
+            </plugin>
+
+        </plugins>
+    </build>
+</project>
